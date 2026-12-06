@@ -1,8 +1,17 @@
-import { useState, useEffect, createContext, useContext } from "react";
+import { useState, useEffect, useRef, createContext, useContext } from "react";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useAppConfig } from "@/config";
-import { DEFAULT_CONFIG, allAppearance } from "@/config/default";
-import type { AppearanceType, ColorType, ViewModeType } from "@/config/default";
+import {
+  DEFAULT_CONFIG,
+  allAppearance,
+  allStatsBarStyles,
+} from "@/config/default";
+import type {
+  AppearanceType,
+  ColorType,
+  StatsBarStyle,
+  ViewModeType,
+} from "@/config/default";
 
 type themeAppearanceType = "light" | "dark";
 const defaultThemeAppearance: themeAppearanceType = "light";
@@ -15,6 +24,8 @@ export interface ThemeContextType {
   setColor: (color: ColorType) => void;
   viewMode: ViewModeType;
   setViewMode: (mode: ViewModeType) => void;
+  statsBarStyle: StatsBarStyle;
+  setStatsBarStyle: (style: StatsBarStyle) => void;
   statusCardsVisibility: {
     currentTime: boolean;
     currentOnline: boolean;
@@ -35,6 +46,8 @@ export const ThemeContext = createContext<ThemeContextType>({
   setColor: () => {},
   viewMode: DEFAULT_CONFIG.selectedDefaultView as ViewModeType,
   setViewMode: () => {},
+  statsBarStyle: DEFAULT_CONFIG.selectedStatsBarStyle as StatsBarStyle,
+  setStatsBarStyle: () => {},
   statusCardsVisibility: {
     currentTime: true,
     currentOnline: true,
@@ -133,6 +146,8 @@ export const useThemeManager = () => {
     selectThemeColor,
     selectedDefaultView,
     selectMobileDefaultView,
+    selectedStatsBarStyle,
+    enableLocalStorage,
   } = useAppConfig();
   const defaultstatusCardsVisibility = useAppConfig().statusCardsVisibility;
   const isMobile = useIsMobile();
@@ -152,6 +167,22 @@ export const useThemeManager = () => {
     "nodeViewMode",
     selectedDefaultView
   );
+
+  const [statsBarStyle, setStatsBarStyle] = useStoredState<StatsBarStyle>(
+    "statsBarStyle",
+    selectedStatsBarStyle,
+    (v): v is StatsBarStyle => allStatsBarStyles.includes(v)
+  );
+  const prevDefaultStatsBarStyle = useRef(selectedStatsBarStyle);
+
+  useEffect(() => {
+    if (!enableLocalStorage) {
+      setStatsBarStyle(selectedStatsBarStyle);
+    } else if (prevDefaultStatsBarStyle.current !== selectedStatsBarStyle) {
+      setStatsBarStyle(selectedStatsBarStyle);
+    }
+    prevDefaultStatsBarStyle.current = selectedStatsBarStyle;
+  }, [enableLocalStorage, selectedStatsBarStyle, setStatsBarStyle]);
 
   useEffect(() => {
     if (selectMobileDefaultView && isMobile) {
@@ -194,6 +225,8 @@ export const useThemeManager = () => {
     setColor,
     viewMode,
     setViewMode,
+    statsBarStyle,
+    setStatsBarStyle,
     statusCardsVisibility,
     setStatusCardsVisibility: handleSetStatusCardsVisibility,
   };

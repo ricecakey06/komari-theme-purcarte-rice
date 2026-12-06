@@ -1,376 +1,589 @@
 {
-    "name": "Komari Theme PurCart",
-    "short": "PurCarte",
-    "description": "A frosted glass theme for Komari",
-    "version": "tags:VERSION",
-    "author": "Montia & Gemini",
-    "url": "https://github.com/Montia37/Komari-theme-purcarte",
-    "preview": "preview.png",
-    "configuration": {
-        "type": "managed",
-        "data": [
-            {
-                "name": "前端管理开关",
-                "type": "title"
-            },
-            {
-                "key": "isShowConfigEditButtonInLogined",
-                "name": "是否在登录时显示配置编辑按钮",
-                "type": "switch",
-                "default": true,
-                "help": "启用后将在登录时在标题栏最右侧显示配置编辑按钮，方便管理员进行主题配置"
-            },
-            {
-                "name": "样式调整",
-                "type": "title"
-            },
-            {
-                "key": "mainWidth",
-                "name": "主要内容宽度",
-                "type": "number",
-                "default": 85,
-                "help": "调整主要内容的最大宽度，单位为视口宽度的百分比（vw），建议值为 80-90"
-            },
-            {
-                "key": "backgroundImage",
-                "name": "桌面端背景图片链接",
-                "type": "string",
-                "default": "/assets/Moonlit-Scenery.webp",
-                "help": "目前支持单张背景图片或图片api，使用“|”分隔亮色模式和暗色模式，填写单个则同时用于亮暗模式，请自行测试（eg: https://test.com/1.png）"
-            },
-            {
-                "key": "backgroundImageMobile",
-                "name": "移动端背景图片链接",
-                "type": "string",
-                "default": "",
-                "help": "移动端背景图片链接，与桌面端一样区分亮暗模式，留空则使用桌面端背景"
-            },
-            {
-                "key": "enableVideoBackground",
-                "name": "启用视频背景",
-                "type": "switch",
-                "default": false,
-                "help": "启用后将使用视频作为背景"
-            },
-            {
-                "key": "videoBackgroundUrl",
-                "name": "桌面端视频背景链接",
-                "type": "string",
-                "default": "/assets/LanternRivers_1080p15fps2Mbps3s.mp4",
-                "help": "视频背景链接（eg: https://test.com/1.mp4），使用“|”分隔亮色模式和暗色模式，填写单个则同时用于亮暗模式，建议使用无声视频，且视频文件较大时可能会影响加载速度"
-            },
-            {
-                "key": "videoBackgroundUrlMobile",
-                "name": "移动端视频背景链接",
-                "type": "string",
-                "default": "",
-                "help": "移动端视频背景链接，与桌面端一样区分亮暗模式，留空则使用桌面端视频"
-            },
-            {
-                "key": "backagroundAlignment",
-                "name": "背景对齐方式",
-                "type": "string",
-                "default": "cover,top",
-                "help": "调整背景图片和视频的对齐方式，使用“,”分隔背景大小和位置两个属性，背景大小可选 cover（覆盖）,contain（包含）,fill（填充）；背景位置可选 center（居中）,top（顶部）,bottom（底部）,left（左侧）,right（右侧），eg: cover,top"
-            },
-            {
-                "key": "enableBlur",
-                "name": "启用磨砂玻璃效果",
-                "type": "switch",
-                "default": true,
-                "help": "启用后将使主要容器拥有磨砂玻璃效果"
-            },
-            {
-                "key": "blurValue",
-                "name": "磨砂玻璃模糊值",
-                "type": "number",
-                "default": 10,
-                "help": "调整模糊值大小，数值越大模糊效果越明显，建议值为 5-20，为 0 则表示不启用模糊效果"
-            },
-            {
-                "key": "blurBackgroundColor",
-                "name": "磨砂玻璃背景色",
-                "type": "string",
-                "default": "rgba(255, 255, 255, 0.5)|rgba(0, 0, 0, 0.5)",
-                "help": "调整模糊背景色，推荐 rgba 颜色值（eg: rgba(255, 255, 255, 0.5)|rgba(0, 0, 0, 0.5)），使用“|”分隔亮色模式和暗色模式的颜色值，填写单个则同时用于亮暗模式"
-            },
-            {
-                "key": "enableTransparentTags",
-                "name": "启用标签透明背景",
-                "type": "switch",
-                "default": true,
-                "help": "启用后标签将使用较为透明的背景色，当背景情况复杂导致标签难以辨识时建议关闭"
-            },
-            {
-                "key": "tagDefaultColorList",
-                "name": "标签默认颜色列表",
-                "type": "string",
-                "default": "ruby,gray,gold,bronze,brown,yellow,amber,orange,tomato,red",
-                "help": "标签默认颜色列表，展示的标签将按顺序调用该颜色池，逗号分隔（可用的颜色列表请参考：https://www.radix-ui.com/themes/docs/theme/color，改完没有生效则说明填写有误）"
-            },
-            {
-                "key": "selectThemeColor",
-                "name": "默认主题颜色",
-                "type": "select",
-                "options": "gray,gold,bronze,brown,yellow,amber,orange,tomato,red,ruby,crimson,pink,plum,purple,violet,iris,indigo,blue,cyan,teal,jade,green,grass,lime,mint,sky",
-                "default": "violet",
-                "help": "设置默认主题颜色，颜色对照请参考：https://www.radix-ui.com/themes/docs/theme/color"
-            },
-            {
-                "name": "浏览器本地存储配置",
-                "type": "title"
-            },
-            {
-                "key": "enableLocalStorage",
-                "name": "启用 localStorage 配置",
-                "type": "switch",
-                "default": true,
-                "help": "启用后将优先使用用户浏览器本地配置的视图和外观设置。关闭后将强制使用下方的主题配置，本地可调整但刷新即恢复"
-            },
-            {
-                "key": "selectedDefaultView",
-                "name": "桌面端默认展示视图",
-                "type": "select",
-                "options": "grid,table,compact",
-                "default": "grid",
-                "help": "设置默认展示视图为网格、表格或紧凑型"
-            },
-            {
-                "key": "selectedDefaultAppearance",
-                "name": "默认外观",
-                "type": "select",
-                "options": "system,light,dark",
-                "default": "system",
-                "help": "设置默认外观为浅色、深色或系统主题"
-            },
-            {
-                "key": "statusCardsVisibility",
-                "name": "状态卡片显示控制",
-                "type": "string",
-                "default": "currentTime:true,currentOnline:true,regionOverview:true,trafficOverview:true,networkSpeed:true",
-                "help": "控制状态卡片的显示与隐藏，格式为 卡片名称:显示状态（true/false），多个卡片使用逗号分隔，支持的卡片名称包括 currentTime（当前时间）, currentOnline（当前在线）, regionOverview（点亮地区）, trafficOverview（流量概览）, networkSpeed（网络速率）"
-            },
-            {
-                "name": "标题栏设置",
-                "type": "title"
-            },
-            {
-                "key": "selectedHeaderStyle",
-                "name": "标题栏样式",
-                "type": "select",
-                "options": "fixed,levitation",
-                "default": "fixed",
-                "help": "设置标题栏样式为 fixed（固定）或 levitation（悬浮）"
-            },
-            {
-                "key": "enableLogo",
-                "name": "启用标题栏左侧 Logo",
-                "type": "switch",
-                "default": false,
-                "help": "启用后默认在标题栏左侧显示 Logo"
-            },
-            {
-                "key": "logoUrl",
-                "name": "Logo 图片链接",
-                "type": "string",
-                "required": false,
-                "default": "/assets/logo.png",
-                "help": "Logo 图片链接（eg: https://test.com/logo.png）"
-            },
-            {
-                "key": "enableTitle",
-                "name": "启用标题栏标题",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认在顶栏左侧显示标题"
-            },
-            {
-                "key": "titleText",
-                "name": "标题栏标题文本",
-                "type": "string",
-                "default": "",
-                "help": "标题栏左侧显示的文本（留空则使用站点标题）"
-            },
-            {
-                "key": "enableSearchButton",
-                "name": "启用搜索按钮",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认在标题栏右侧显示搜索按钮"
-            },
-            {
-                "key": "enableAdminButton",
-                "name": "启用管理按钮",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认在标题栏右侧显示管理按钮"
-            },
-            {
-                "name": "底栏设置",
-                "type": "title"
-            },
-            {
-                "key": "selectedFooterStyle",
-                "name": "底栏样式",
-                "type": "select",
-                "options": "fixed,levitation,followContent,hidden",
-                "default": "fixed",
-                "help": "设置底栏样式为 fixed（固定）, levitation（悬浮）, followContent（跟随内容）或 hidden（隐藏）"
-            },
-            {
-                "name": "内容设置",
-                "type": "title"
-            },
-            {
-                "key": "enableJsonRPC2Api",
-                "name": "启用 JSON-RPC2 API 适配（实验性，未完全支持特性）",
-                "type": "switch",
-                "default": false,
-                "help": "启用后将在支持的 Komari 版本（>=1.0.7）优先使用 JSON-RPC2 API 获取数据，以提升兼容性和性能，若出现问题请关闭此选项"
-            },
-            {
-                "key": "isShowStatsInHeader",
-                "name": "是否在标题栏中显示统计信息",
-                "type": "switch",
-                "default": false,
-                "help": "启用后将在标题栏中显示统计信息，仅在大屏桌面端有效，当标题栏空间不足时将恢复原统计栏位置"
-            },
-            {
-                "key": "mergeGroupsWithStats",
-                "name": "合并分组栏与统计栏",
-                "type": "switch",
-                "default": false,
-                "help": "启用后分组栏将合并到统计栏中，并以下拉菜单形式展示"
-            },
-            {
-                "key": "enableStatsBar",
-                "name": "启用统计栏",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认显示统计栏"
-            },
-            {
-                "key": "enableSortControl",
-                "name": "启用排序控制",
-                "type": "switch",
-                "default": false,
-                "help": "启用后在统计栏添加排序控制下拉菜单选项，分别对流量上下行和网速上下行进行升降排序，仅在启用统计栏时有效"
-            },
-            {
-                "key": "isOfflineNodesBehind",
-                "name": "启用离线节点置后显示",
-                "type": "switch",
-                "default": false,
-                "help": "启用后离线节点将被自动置后显示"
-            },
-            {
-                "key": "enableGroupedBar",
-                "name": "启用分组栏",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认显示分组栏"
-            },
-            {
-                "key": "defaultSelectedGroup",
-                "name": "默认选择展示分组",
-                "type": "string",
-                "default": "",
-                "help": "设置默认选择展示的分组，填写后端设置的分组名，留空则默认展示“所有”分组"
-            },
-            {
-                "key": "selectMobileDefaultView",
-                "name": "移动端默认展示视图",
-                "type": "select",
-                "options": "grid,table,compact",
-                "default": "grid",
-                "help": "设置移动端默认展示视图为网格、表格或紧凑型"
-            },
-            {
-                "key": "enableSwap",
-                "name": "启用 SWAP 显示",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认显示 SWAP 信息"
-            },
-            {
-                "key": "pingChartTimeInPreview",
-                "name": "预览详情的延迟图表时间范围",
-                "type": "number",
-                "default": 1,
-                "help": "设置卡片右上角弹窗详情和表格下拉详情中延迟图表的时间范围，单位为小时，建议值为 1-24，时间范围太大容易导致页面卡顿"
-            },
-            {
-                "key": "isShowHWBarInCard",
-                "name": "是否在卡片中显示硬件信息栏",
-                "type": "switch",
-                "default": true,
-                "help": "启用后将在节点卡片中标题栏之下显示硬件信息栏（CPU、内存和硬盘总量）"
-            },
-            {
-                "key": "isShowValueUnderProgressBar",
-                "name": "是否在流量进度条下方显示数值",
-                "type": "switch",
-                "default": false,
-                "help": "启用后将在内存、SWAP、硬盘占用情况进度条下方显示实际占用数值"
-            },
-            {
-                "key": "selectTrafficProgressStyle",
-                "name": "流量进度条样式",
-                "type": "select",
-                "options": "circular,linear",
-                "default": "circular",
-                "help": "设置流量进度条样式为 circular（环形）或 linear（线形）"
-            },
-            {
-                "key": "enableListItemProgressBar",
-                "name": "启用列表视图进度条",
-                "type": "switch",
-                "default": true,
-                "help": "启用后列表视图中将会显示进度条来表示使用率"
-            },
-            {
-                "name": "Instance 设置",
-                "type": "title"
-            },
-            {
-                "key": "enableInstanceDetail",
-                "name": "启用 Instance 详情信息",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认显示 Instance 详情"
-            },
-            {
-                "key": "enablePingChart",
-                "name": "启用延迟图表",
-                "type": "switch",
-                "default": true,
-                "help": "启用后默认显示延迟图表"
-            },
-            {
-                "key": "enableConnectBreaks",
-                "name": "启用连接断点",
-                "type": "switch",
-                "default": false,
-                "help": "启用后图表中的曲线将会跨过断点形成连续的线条，并使用半透明的垂直参考线来标记断点位置"
-            },
-            {
-                "key": "pingChartMaxPoints",
-                "name": "延迟图表最大渲染点数",
-                "type": "number",
-                "default": 0,
-                "help": "设置延迟图表的最大渲染点数来优化图表渲染，0 表示不限制，推荐值为 2000 或更小的值"
-            },
-            {
-                "name": "UI 自定义",
-                "type": "title"
-            },
-            {
-                "key": "customTexts",
-                "name": "自定义 UI 文本（实验性，不推荐手动填写任何东西）",
-                "type": "string",
-                "default": "",
-                "help": "使用 key:value,key2:value2 的格式自定义UI文本，value 使用 URL 编码以避免特殊符号。推荐使用管理员登录后的编辑功能而不是手动填写此项，以避免格式错误导致的问题"
-            }
-        ]
-    }
+  "name": "Purcarte-Rice",
+  "short": "Purcarte-Rice",
+  "description": "基于 PurCarte 打造的液态玻璃风格 Komari 监控主题，融合随机图片 API 背景设置、一言与可视化仪表",
+  "version": "1.0.0",
+  "author": "Rice & Montia (PurCarte)",
+  "url": "https://github.com/Montia37/komari-theme-purcarte",
+  "preview": "preview.png",
+  "configuration": {
+    "type": "managed",
+    "data": [
+      {
+        "name": "前端管理开关",
+        "type": "title"
+      },
+      {
+        "key": "isShowConfigEditButtonInLogined",
+        "name": "是否在登录时显示配置编辑按钮",
+        "type": "switch",
+        "default": true,
+        "help": "启用后将在登录时在标题栏最右侧显示配置编辑按钮，方便管理员实时预览并保存主题配置"
+      },
+      {
+        "name": "液态玻璃与视觉特色",
+        "type": "title"
+      },
+      {
+        "key": "enableLiquidGlass",
+        "name": "启用液态玻璃视觉系统",
+        "type": "switch",
+        "default": true,
+        "help": "启用类 Apple Liquid Glass 双层材质（导航与浮层边缘光学折射、内容卡均匀磨砂、指针高光与三档自动降级）"
+      },
+      {
+        "key": "enableParticles",
+        "name": "启用季节粒子效果",
+        "type": "switch",
+        "default": true,
+        "help": "默认开启，根据当前月份自动切换四季粒子效果（春·樱花花瓣、夏·流萤光斑、秋·秋枫落叶、冬·飘雪与雪花）；关闭动效时自动暂停"
+      },
+      {
+        "key": "particleSeason",
+        "name": "粒子季节样式",
+        "type": "select",
+        "options": "auto,spring,summer,autumn,winter",
+        "default": "auto",
+        "help": "auto 按当前月份自动判断季节（3–5月春、6–8月夏、9–11月秋、12–2月冬），也可手动指定某一季节效果"
+      },
+      {
+        "key": "particleDensity",
+        "name": "粒子密度",
+        "type": "select",
+        "options": "low,medium,high",
+        "default": "medium",
+        "help": "控制屏幕飘落粒子的数量密度：low（轻盈）、medium（均衡，推荐）、high（浓郁）；移动端会自动缩减以保证流畅"
+      },
+      {
+        "key": "enableAmbientDock",
+        "name": "启用右下角悬浮控制坞",
+        "type": "switch",
+        "default": true,
+        "help": "在页面右下角显示悬浮液态玻璃工具条，提供换一张随机背景、隐藏界面看壁纸与回到顶部按钮"
+      },
+      {
+        "key": "primaryNodeName",
+        "name": "置顶主机大卡节点",
+        "type": "string",
+        "default": "",
+        "help": "填写某台节点的名称或 UUID，在首页顶部以主机大卡形式置顶展示（带 CPU 环形表、内存液位球与硬盘仪表）；留空则按普通列表显示"
+      },
+      {
+        "key": "enableDetailGauges",
+        "name": "启用详情页实时仪表板",
+        "type": "switch",
+        "default": true,
+        "help": "在节点详情页顶部显示 CPU 弧形表、内存波浪液位球、硬盘环形表与实时网络速率四联仪表板"
+      },
+      {
+        "name": "字体设置",
+        "type": "title"
+      },
+      {
+        "key": "fontPreset",
+        "name": "主题字体预设",
+        "type": "select",
+        "options": "jakarta-noto,lxgw-wenkai,rounded,inter-noto,serif,system,custom",
+        "default": "jakarta-noto",
+        "help": "默认使用 Plus Jakarta Sans + 思源黑体；可选霞鹜文楷、柔润圆体、Inter、思源宋体、系统默认或下方自定义字体"
+      },
+      {
+        "key": "fontMirror",
+        "name": "Google Fonts 加载源（国内加速）",
+        "type": "select",
+        "options": "auto,loli,geekzu,fontim,google,custom",
+        "default": "auto",
+        "help": "国内直接访问 Google 官方源往往较慢或不可达。auto 模式自动按国内镜像（Loli / Font.im / 极客族）→ Google 官方顺序超时回退并缓存首个可用节点"
+      },
+      {
+        "key": "fontCustomMirrorOrigin",
+        "name": "自建 Google Fonts 反代域名",
+        "type": "string",
+        "default": "",
+        "help": "当上方加载源选择 custom 时生效，填写自建反代域名（例如 https://fonts-proxy.example.com，无需尾斜杠）"
+      },
+      {
+        "key": "customGoogleFont",
+        "name": "自定义 Google Fonts 字体",
+        "type": "string",
+        "default": "",
+        "help": "预设选「自定义字体」时生效。可填 Google Fonts 字体名（逗号分隔，如 Outfit, Noto Sans SC 或 Ma Shan Zheng），也可直接粘贴完整 Google Fonts CSS 链接，系统将自动改写为所选国内镜像"
+      },
+      {
+        "key": "customFontCssUrl",
+        "name": "自定义字体 CSS 链接（国内 CDN / 自托管）",
+        "type": "string",
+        "default": "",
+        "help": "可选。填写任意国内字体 CDN（如 ZeoSeven Fonts 的 https://fontsapi.zeoseven.com/292/main/result.css）或自托管 @font-face CSS 链接，预设选「自定义字体」时生效"
+      },
+      {
+        "key": "customFontFamily",
+        "name": "自定义 font-family 名称",
+        "type": "string",
+        "default": "",
+        "help": "配合上方自定义字体 CSS 链接使用，填写其声明的字体名称（如 LXGW WenKai 或 HarmonyOS Sans SC）；仅使用 Google Fonts 时留空即可自动识别"
+      },
+      {
+        "name": "背景与随机图片 API",
+        "type": "title"
+      },
+      {
+        "key": "backgroundMode",
+        "name": "背景来源模式",
+        "type": "select",
+        "options": "gradient,image,api",
+        "default": "image",
+        "help": "选择页面背景来源：gradient（内置明暗双色渐变）、image（静态背景图）、api（随机图片 API，加载失败依次回退静态图与内置渐变）"
+      },
+      {
+        "key": "backgroundApiUrl",
+        "name": "桌面端随机图片 API 地址",
+        "type": "string",
+        "default": "",
+        "help": "填写直接返回图片或 302 跳转到图片的 HTTPS 地址，支持使用“|”分隔亮色和暗色模式地址。图片由访客浏览器直接请求"
+      },
+      {
+        "key": "backgroundApiUrlMobile",
+        "name": "移动端随机图片 API 地址",
+        "type": "string",
+        "default": "",
+        "help": "移动端专用的随机图片 API 地址，支持“|”分隔亮暗模式；留空则沿用桌面端地址"
+      },
+      {
+        "key": "backgroundApiRefresh",
+        "name": "随机图片换图时机",
+        "type": "select",
+        "options": "visit,interval,daily",
+        "default": "visit",
+        "help": "控制随机图片 API 的刷新策略：visit（每次打开页面）、interval（按固定分钟间隔更换）、daily（每天一张）"
+      },
+      {
+        "key": "backgroundApiIntervalMinutes",
+        "name": "定时换图间隔（分钟）",
+        "type": "number",
+        "default": 30,
+        "help": "当换图时机选择 interval 时生效，范围 1–1440 分钟"
+      },
+      {
+        "key": "backgroundApiCacheBust",
+        "name": "在随机图地址后追加防缓存参数",
+        "type": "switch",
+        "default": true,
+        "help": "开启后会在地址后追加 ?_=... 避免浏览器缓存同一张图；若部分接口拒绝多余查询参数导致无法出图，请关闭"
+      },
+      {
+        "key": "backgroundDim",
+        "name": "背景调光强度（%）",
+        "type": "number",
+        "default": 25,
+        "help": "背景上方的调光遮罩强度（0–60%），暗色模式叠黑、亮色模式叠白，用来保证玻璃上文字的可读性，建议 15–35"
+      },
+      {
+        "key": "backgroundBlur",
+        "name": "背景图片模糊值（px）",
+        "type": "number",
+        "default": 0,
+        "help": "直接对背景图施加的高斯模糊半径（0–64 px），设为 0 保持原图清晰；在「看背景」模式下会自动临时取消模糊"
+      },
+      {
+        "key": "backgroundImage",
+        "name": "桌面端静态背景图片链接",
+        "type": "string",
+        "default": "/assets/Moonlit-Scenery.webp",
+        "help": "静态背景模式的主图，也是随机图片 API 加载失败时的兜底图片。支持使用“|”分隔亮色和暗色模式图片"
+      },
+      {
+        "key": "backgroundImageMobile",
+        "name": "移动端静态背景图片链接",
+        "type": "string",
+        "default": "",
+        "help": "移动端静态背景图链接，支持“|”分隔亮暗模式，留空则使用桌面端背景图"
+      },
+      {
+        "key": "enableVideoBackground",
+        "name": "启用视频背景",
+        "type": "switch",
+        "default": false,
+        "help": "启用后将优先使用循环无声视频作为背景"
+      },
+      {
+        "key": "videoBackgroundUrl",
+        "name": "桌面端视频背景链接",
+        "type": "string",
+        "default": "/assets/LanternRivers_1080p15fps2Mbps3s.mp4",
+        "help": "视频背景链接，使用“|”分隔亮色和暗色模式，填写单个则同时用于亮暗模式"
+      },
+      {
+        "key": "videoBackgroundUrlMobile",
+        "name": "移动端视频背景链接",
+        "type": "string",
+        "default": "",
+        "help": "移动端视频背景链接，留空则使用桌面端视频"
+      },
+      {
+        "key": "backgroundAlignment",
+        "name": "背景对齐方式",
+        "type": "string",
+        "default": "cover,center",
+        "help": "使用“,”分隔尺寸与位置：尺寸可选 cover/contain/fill，位置可选 center/top/bottom/left/right，例如 cover,center"
+      },
+      {
+        "name": "一言设置",
+        "type": "title"
+      },
+      {
+        "key": "enableHitokoto",
+        "name": "在页面底部显示一言",
+        "type": "switch",
+        "default": true,
+        "help": "在页脚上方以液态玻璃胶囊展示一言句子，支持点击复制与换一句（3 秒冷却，会话内缓存）"
+      },
+      {
+        "key": "hitokotoLine",
+        "name": "一言接口线路",
+        "type": "select",
+        "options": "cn,international,custom",
+        "default": "cn",
+        "help": "选择一言线路：cn（国内 v1.hitokoto.cn）、international（海外 international.v1.hitokoto.cn）、custom（自建实例）"
+      },
+      {
+        "key": "hitokotoCustomEndpoint",
+        "name": "一言自建实例地址",
+        "type": "string",
+        "default": "",
+        "help": "当一言线路选择 custom 时生效，须填写兼容 Hitokoto JSON 接口的 HTTPS 地址，例如 https://hitokoto.example.net/"
+      },
+      {
+        "key": "hitokotoCategories",
+        "name": "一言句子分类",
+        "type": "string",
+        "default": "",
+        "help": "填写分类代码并用英文逗号分隔（a 动画, b 漫画, c 游戏, d 文学, e 原创, f 来自网络, g 其他, h 影视, i 诗词, j 网易云, k 哲学, l 抖机灵），留空由接口随机"
+      },
+      {
+        "key": "hitokotoMaxLength",
+        "name": "一言最长字数",
+        "type": "number",
+        "default": 30,
+        "help": "限制返回句子的最大字数（1–100），默认 30 以确保桌面端胶囊单行显示"
+      },
+      {
+        "name": "样式调整",
+        "type": "title"
+      },
+      {
+        "key": "mainWidth",
+        "name": "主要内容宽度",
+        "type": "number",
+        "default": 85,
+        "help": "调整主要内容的最大宽度，单位为视口宽度的百分比（vw），建议值为 80-90"
+      },
+      {
+        "key": "enableBlur",
+        "name": "启用卡片磨砂模糊",
+        "type": "switch",
+        "default": true,
+        "help": "关闭后所有卡片与导航将去掉背景模糊，以高不透明面板呈现"
+      },
+      {
+        "key": "blurValue",
+        "name": "磨砂玻璃模糊值",
+        "type": "number",
+        "default": 14,
+        "help": "调整内容卡片的背景模糊半径（px），建议值为 10-20，为 0 则不启用模糊"
+      },
+      {
+        "key": "blurBackgroundColor",
+        "name": "磨砂玻璃背景色",
+        "type": "string",
+        "default": "rgba(255, 255, 255, 0.5)|rgba(0, 0, 0, 0.5)",
+        "help": "在非液态玻璃模式下生效，使用“|”分隔亮色和暗色模式的卡片底色"
+      },
+      {
+        "key": "enableTransparentTags",
+        "name": "启用标签透明背景",
+        "type": "switch",
+        "default": true,
+        "help": "启用后标签将使用较为透明的背景色，当背景复杂导致标签难以辨识时建议关闭"
+      },
+      {
+        "key": "tagDefaultColorList",
+        "name": "标签默认颜色列表",
+        "type": "string",
+        "default": "ruby,gray,gold,bronze,brown,yellow,amber,orange,tomato,red",
+        "help": "标签默认颜色列表，展示的标签将按顺序调用该颜色池，逗号分隔"
+      },
+      {
+        "key": "selectThemeColor",
+        "name": "默认主题颜色",
+        "type": "select",
+        "options": "gray,gold,bronze,brown,yellow,amber,orange,tomato,red,ruby,crimson,pink,plum,purple,violet,iris,indigo,blue,cyan,teal,jade,green,grass,lime,mint,sky",
+        "default": "blue",
+        "help": "设置 Radix 主题强调色，默认 blue 与液态玻璃高光更协调"
+      },
+      {
+        "name": "浏览器本地存储配置",
+        "type": "title"
+      },
+      {
+        "key": "enableLocalStorage",
+        "name": "启用 localStorage 配置",
+        "type": "switch",
+        "default": true,
+        "help": "启用后将优先使用用户浏览器本地配置的视图和外观设置。关闭后将强制使用下方配置"
+      },
+      {
+        "key": "selectedDefaultView",
+        "name": "桌面端默认展示视图",
+        "type": "select",
+        "options": "grid,table,compact",
+        "default": "grid",
+        "help": "设置默认展示视图为网格、表格或紧凑型"
+      },
+      {
+        "key": "selectedDefaultAppearance",
+        "name": "默认外观",
+        "type": "select",
+        "options": "system,light,dark",
+        "default": "system",
+        "help": "设置默认外观为浅色、深色或跟随系统"
+      },
+      {
+        "key": "statusCardsVisibility",
+        "name": "状态卡片显示控制",
+        "type": "string",
+        "default": "currentTime:true,currentOnline:true,regionOverview:true,trafficOverview:true,networkSpeed:true",
+        "help": "控制状态卡片的显示与隐藏，格式为 卡片名称:true/false，逗号分隔"
+      },
+      {
+        "name": "标题栏设置",
+        "type": "title"
+      },
+      {
+        "key": "selectedHeaderStyle",
+        "name": "标题栏样式",
+        "type": "select",
+        "options": "fixed,levitation",
+        "default": "levitation",
+        "help": "设置标题栏样式为 levitation（悬浮液态玻璃胶囊）或 fixed（吸顶通栏）"
+      },
+      {
+        "key": "enableLogo",
+        "name": "启用标题栏左侧 Logo",
+        "type": "switch",
+        "default": false,
+        "help": "启用后在标题栏左侧显示 Logo"
+      },
+      {
+        "key": "logoUrl",
+        "name": "Logo 图片链接",
+        "type": "string",
+        "required": false,
+        "default": "/assets/logo.png",
+        "help": "Logo 图片链接（eg: https://test.com/logo.png）"
+      },
+      {
+        "key": "enableTitle",
+        "name": "启用标题栏标题",
+        "type": "switch",
+        "default": true,
+        "help": "启用后在顶栏左侧显示站点标题"
+      },
+      {
+        "key": "titleText",
+        "name": "标题栏标题文本",
+        "type": "string",
+        "default": "",
+        "help": "标题栏左侧显示的文本（留空则使用站点标题）"
+      },
+      {
+        "key": "enableSearchButton",
+        "name": "启用搜索按钮",
+        "type": "switch",
+        "default": true,
+        "help": "启用后在标题栏右侧显示搜索按钮"
+      },
+      {
+        "key": "enableAdminButton",
+        "name": "启用管理按钮",
+        "type": "switch",
+        "default": true,
+        "help": "启用后在标题栏右侧显示管理后台入口"
+      },
+      {
+        "name": "底栏设置",
+        "type": "title"
+      },
+      {
+        "key": "selectedFooterStyle",
+        "name": "底栏样式",
+        "type": "select",
+        "options": "fixed,levitation,followContent,hidden",
+        "default": "followContent",
+        "help": "设置底栏样式为 followContent（跟随内容）、fixed（固定）、levitation（悬浮）或 hidden（隐藏）"
+      },
+      {
+        "name": "内容设置",
+        "type": "title"
+      },
+      {
+        "key": "enableJsonRPC2Api",
+        "name": "启用 JSON-RPC2 API 适配",
+        "type": "switch",
+        "default": false,
+        "help": "启用后将在支持的 Komari 版本（>=1.0.7）优先使用 JSON-RPC2 API 获取数据"
+      },
+      {
+        "key": "isShowStatsInHeader",
+        "name": "是否在标题栏中显示统计信息",
+        "type": "switch",
+        "default": false,
+        "help": "启用后将在标题栏中显示统计信息（仅大屏桌面端有效）"
+      },
+      {
+        "key": "mergeGroupsWithStats",
+        "name": "合并分组栏与统计栏",
+        "type": "switch",
+        "default": false,
+        "help": "启用后分组栏将合并到统计栏中，并以下拉菜单形式展示"
+      },
+      {
+        "key": "enableStatsBar",
+        "name": "启用统计栏",
+        "type": "switch",
+        "default": true,
+        "help": "启用后默认显示统计栏"
+      },
+      {
+        "key": "selectedStatsBarStyle",
+        "name": "统计栏显示样式",
+        "type": "select",
+        "options": "bento,bubble",
+        "default": "bento",
+        "help": "选择顶栏信息展示样式：bento（五联分体液态玻璃指标卡）或 bubble（统一液态玻璃大气泡，左侧带中/英/日随机「你好！」大字问候）"
+      },
+      {
+        "key": "enableSortControl",
+        "name": "启用排序控制",
+        "type": "switch",
+        "default": false,
+        "help": "启用后在统计栏添加排序控制下拉菜单，仅在启用统计栏时有效"
+      },
+      {
+        "key": "isOfflineNodesBehind",
+        "name": "启用离线节点置后显示",
+        "type": "switch",
+        "default": false,
+        "help": "启用后离线节点将被自动置后显示"
+      },
+      {
+        "key": "enableGroupedBar",
+        "name": "启用分组栏",
+        "type": "switch",
+        "default": true,
+        "help": "启用后默认显示分组栏"
+      },
+      {
+        "key": "defaultSelectedGroup",
+        "name": "默认选择展示分组",
+        "type": "string",
+        "default": "",
+        "help": "设置默认选择展示的分组名，留空则默认展示“所有”分组"
+      },
+      {
+        "key": "selectMobileDefaultView",
+        "name": "移动端默认展示视图",
+        "type": "select",
+        "options": "grid,table,compact",
+        "default": "grid",
+        "help": "设置移动端默认展示视图为网格、表格或紧凑型"
+      },
+      {
+        "key": "enableSwap",
+        "name": "启用 SWAP 显示",
+        "type": "switch",
+        "default": true,
+        "help": "启用后默认显示 SWAP 信息"
+      },
+      {
+        "key": "pingChartTimeInPreview",
+        "name": "预览详情的延迟图表时间范围",
+        "type": "number",
+        "default": 1,
+        "help": "设置卡片弹窗详情和表格下拉详情中延迟图表的时间范围（小时），建议 1-24"
+      },
+      {
+        "key": "isShowHWBarInCard",
+        "name": "是否在卡片中显示硬件信息栏",
+        "type": "switch",
+        "default": true,
+        "help": "启用后将在节点卡片标题栏下方显示 CPU、内存和硬盘规格"
+      },
+      {
+        "key": "isShowValueUnderProgressBar",
+        "name": "是否在进度条下方显示数值",
+        "type": "switch",
+        "default": false,
+        "help": "启用后将在内存、SWAP、硬盘占用进度条下方显示实际占用数值"
+      },
+      {
+        "key": "selectTrafficProgressStyle",
+        "name": "流量进度条样式",
+        "type": "select",
+        "options": "circular,linear",
+        "default": "circular",
+        "help": "设置流量进度条样式为 circular（环形）或 linear（线形）"
+      },
+      {
+        "key": "enableListItemProgressBar",
+        "name": "启用列表视图进度条",
+        "type": "switch",
+        "default": true,
+        "help": "启用后列表视图中将会显示进度条来表示使用率"
+      },
+      {
+        "name": "Instance 设置",
+        "type": "title"
+      },
+      {
+        "key": "enableInstanceDetail",
+        "name": "启用 Instance 详情信息",
+        "type": "switch",
+        "default": true,
+        "help": "启用后默认显示 Instance 硬件与系统详情"
+      },
+      {
+        "key": "enablePingChart",
+        "name": "启用延迟图表",
+        "type": "switch",
+        "default": true,
+        "help": "启用后默认显示延迟图表"
+      },
+      {
+        "key": "enableConnectBreaks",
+        "name": "启用连接断点",
+        "type": "switch",
+        "default": false,
+        "help": "启用后图表中的曲线将会跨过断点形成连续线条，并以垂直参考线标记断点"
+      },
+      {
+        "key": "pingChartMaxPoints",
+        "name": "延迟图表最大渲染点数",
+        "type": "number",
+        "default": 0,
+        "help": "设置延迟图表的最大渲染点数，0 表示不限制，推荐 2000 或更小"
+      },
+      {
+        "name": "UI 自定义",
+        "type": "title"
+      },
+      {
+        "key": "customTexts",
+        "name": "自定义 UI 文本（推荐使用编辑面板操作）",
+        "type": "string",
+        "default": "",
+        "help": "使用 key:value,key2:value2 格式自定义 UI 文本，value 需 URL 编码"
+      }
+    ]
+  }
 }

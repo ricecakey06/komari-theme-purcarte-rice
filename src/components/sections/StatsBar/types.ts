@@ -1,3 +1,5 @@
+import type { StatsBarStyle } from "@/config/default";
+
 export type DisplayOptions = {
   currentTime: boolean;
   currentOnline: boolean;
@@ -10,6 +12,7 @@ export type StatsSnapshot = {
   onlineCount: number;
   totalCount: number;
   uniqueRegions: number;
+  regions?: string[];
   totalTrafficUp: number;
   totalTrafficDown: number;
   currentSpeedUp: number;
@@ -26,6 +29,8 @@ export type SortKey =
 export interface StatsBarProps {
   displayOptions: DisplayOptions;
   setDisplayOptions: (options: Partial<DisplayOptions>) => void;
+  statsBarStyle?: StatsBarStyle;
+  setStatsBarStyle?: (style: StatsBarStyle) => void;
   stats: StatsSnapshot;
   loading: boolean;
   enableGroupedBar?: boolean;

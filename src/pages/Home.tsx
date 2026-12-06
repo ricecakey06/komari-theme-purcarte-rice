@@ -1,8 +1,11 @@
+import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatsBar } from "@/components/sections/StatsBar";
 import { NodeGridContainer } from "@/components/sections/NodeGrid";
 import { NodeCompactContainer } from "@/components/sections/NodeCompact";
 import { NodeTable } from "@/components/sections/NodeTable";
+import { HostCard } from "@/components/sections/HostCard";
+import { NodeDetailModal } from "@/components/sections/NodeDisplay";
 import Loading from "@/components/loading";
 import type { NodeData } from "@/types/node";
 import { useNodeData } from "@/contexts/NodeDataContext";
@@ -40,8 +43,13 @@ const HomePage: React.FC<HomePageProps> = ({
   groups,
   handleSort,
 }) => {
-  const { viewMode, statusCardsVisibility, setStatusCardsVisibility } =
-    useTheme();
+  const {
+    viewMode,
+    statusCardsVisibility,
+    setStatusCardsVisibility,
+    statsBarStyle,
+    setStatsBarStyle,
+  } = useTheme();
   const { loading, error, refreshNodes } = useNodeData();
   const {
     enableGroupedBar,
@@ -51,34 +59,56 @@ const HomePage: React.FC<HomePageProps> = ({
     selectTrafficProgressStyle,
     isShowStatsInHeader,
     mergeGroupsWithStats,
+    primaryNodeName,
   } = useAppConfig();
   const { t } = useLocale();
-
   const isMobile = useIsMobile();
+  const [primaryDetailNode, setPrimaryDetailNode] = useState<NodeData | null>(
+    null
+  );
 
   const hasSearchTerm = searchTerm.trim().length > 0;
+
+  const { primaryNode, restNodes } = useMemo(() => {
+    const target = primaryNodeName.trim().toLowerCase();
+    if (!target) {
+      return { primaryNode: null, restNodes: filteredNodes };
+    }
+    const found = filteredNodes.find(
+      (node) =>
+        node.uuid.toLowerCase() === target ||
+        node.name.trim().toLowerCase() === target
+    );
+    if (!found) {
+      return { primaryNode: null, restNodes: filteredNodes };
+    }
+    return {
+      primaryNode: found,
+      restNodes: filteredNodes.filter((node) => node.uuid !== found.uuid),
+    };
+  }, [filteredNodes, primaryNodeName]);
 
   if (loading) {
     return <Loading text={t("homePage.loadingData")} />;
   }
 
-  const renderContent = () => {
+  const renderContent = (nodesToRender: NodeData[]) => {
     if (viewMode === "grid") {
       return (
         <NodeGridContainer
-          nodes={filteredNodes}
+          nodes={nodesToRender}
           enableSwap={enableSwap}
           selectTrafficProgressStyle={selectTrafficProgressStyle}
         />
       );
     }
     if (viewMode === "compact") {
-      return <NodeCompactContainer nodes={filteredNodes} />;
+      return <NodeCompactContainer nodes={nodesToRender} />;
     }
     if (viewMode === "table") {
       return (
         <NodeTable
-          nodes={filteredNodes}
+          nodes={nodesToRender}
           enableSwap={enableSwap}
           enableListItemProgressBar={enableListItemProgressBar}
           selectTrafficProgressStyle={selectTrafficProgressStyle}
@@ -89,11 +119,13 @@ const HomePage: React.FC<HomePageProps> = ({
   };
 
   return (
-    <div className="fade-in my-4">
+    <div className="tg-stage my-4">
       {enableStatsBar && (!isShowStatsInHeader || isMobile) && (
         <StatsBar
           displayOptions={statusCardsVisibility}
           setDisplayOptions={setStatusCardsVisibility}
+          statsBarStyle={statsBarStyle}
+          setStatsBarStyle={setStatsBarStyle}
           stats={stats}
           loading={loading}
           isShowStatsInHeader={isShowStatsInHeader}
@@ -106,23 +138,40 @@ const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {enableGroupedBar && !mergeGroupsWithStats && (
-        <div className="flex purcarte-blur theme-card-style overflow-auto whitespace-nowrap overflow-x-auto items-center min-w-[300px] text-primary space-x-4 px-4 my-4">
-          <span>{t("group.name")}</span>
+        <Card className="flex overflow-x-auto whitespace-nowrap items-center min-w-[300px] gap-2 px-4 py-2 my-4">
+          <span className="text-xs font-medium opacity-75 mr-1">
+            {t("group.name")}
+          </span>
           {groups?.map((group: string) => (
-            <Button
+            <button
               key={group}
-              variant={selectedGroup === group ? "secondary" : "ghost"}
-              size="sm"
-              onClick={() => setSelectedGroup?.(group)}>
+              type="button"
+              className="tg-btn"
+              data-size="small"
+              aria-pressed={selectedGroup === group}
+              onClick={() => setSelectedGroup?.(group)}
+            >
               {group}
-            </Button>
+            </button>
           ))}
-        </div>
+        </Card>
       )}
 
-      <div className={cn("space-y-4", viewMode === "table" && "-mx-2 -mb-2")}>
+      {primaryNode && (
+        <HostCard
+          node={primaryNode}
+          onShowDetails={() => setPrimaryDetailNode(primaryNode)}
+        />
+      )}
+
+      <div
+        key={`${viewMode}:${selectedGroup}`}
+        className={cn("space-y-4", viewMode === "table" && "-mx-2 -mb-2")}
+      >
         {filteredNodes.length > 0 ? (
-          renderContent()
+          restNodes.length > 0 ? (
+            renderContent(restNodes)
+          ) : null
         ) : (
           <div className="flex flex-grow items-center justify-center">
             <Card className="w-full max-w-md">
@@ -150,7 +199,8 @@ const HomePage: React.FC<HomePageProps> = ({
                 ) : error ? (
                   <Button
                     onClick={() => void refreshNodes()}
-                    className="w-full">
+                    className="w-full"
+                  >
                     {t("search.retry")}
                   </Button>
                 ) : (
@@ -158,7 +208,8 @@ const HomePage: React.FC<HomePageProps> = ({
                     onClick={() =>
                       window.open("/admin", "_blank", "noopener,noreferrer")
                     }
-                    className="w-full">
+                    className="w-full"
+                  >
                     {t("homePage.addNode")}
                   </Button>
                 )}
@@ -167,6 +218,13 @@ const HomePage: React.FC<HomePageProps> = ({
           </div>
         )}
       </div>
+
+      {primaryDetailNode && (
+        <NodeDetailModal
+          node={primaryDetailNode}
+          onClose={() => setPrimaryDetailNode(null)}
+        />
+      )}
     </div>
   );
 };

@@ -1,4 +1,5 @@
 import React from "react";
+import { usageLevel } from "@/viz/helpers";
 
 interface CircleProgressProps {
   value: number;
@@ -14,41 +15,37 @@ export const CircleProgress: React.FC<CircleProgressProps> = ({
   value,
   maxValue = 100,
   size = 40,
-  strokeWidth = 4,
+  strokeWidth = 3.5,
   className = "",
   showPercentage = true,
   color = "",
 }) => {
   const percentage = Math.min(100, Math.max(0, (value / maxValue) * 100));
-  const radius = size / 2 - strokeWidth / 2;
+  const radius = size / 2 - strokeWidth / 2 - 0.5;
   const circumference = radius * 2 * Math.PI;
   const strokeDashoffset = circumference - (percentage / 100) * circumference;
-
-  const getColor = () => {
-    if (color) return color;
-    if (percentage > 90) return "stroke-red-600";
-    if (percentage > 50) return "stroke-yellow-400";
-    return "stroke-green-500";
-  };
+  const level = usageLevel(percentage);
 
   return (
-    <div className={`relative inline-flex ${className}`}>
+    <div
+      className={`relative inline-flex viz ${className}`}
+      data-level={level}
+      style={{ width: size, height: size }}
+    >
       <svg width={size} height={size} className="transform -rotate-90">
-        {/* Background circle */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          className="stroke-(--accent-4)/50"
+          className="gauge-track"
           strokeWidth={strokeWidth}
           fill="none"
         />
-        {/* Progress circle */}
         <circle
           cx={size / 2}
           cy={size / 2}
           r={radius}
-          className={getColor()}
+          className={color || "gauge-arc"}
           strokeWidth={strokeWidth}
           strokeDasharray={circumference}
           strokeDashoffset={strokeDashoffset}
@@ -57,7 +54,7 @@ export const CircleProgress: React.FC<CircleProgressProps> = ({
         />
       </svg>
       {showPercentage && (
-        <div className="absolute inset-0 flex items-center justify-center text-xs font-medium">
+        <div className="num absolute inset-0 flex items-center justify-center text-[11px] font-medium">
           {percentage.toFixed(0)}%
         </div>
       )}

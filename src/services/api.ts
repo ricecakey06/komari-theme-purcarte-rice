@@ -302,7 +302,148 @@ export class WebSocketService {
     this.url = url;
   }
 
+  private mockInterval: ReturnType<typeof setInterval> | null = null;
+
   connect() {
+    if (import.meta.env.MODE === "mock") {
+      if (this.mockInterval) return;
+      const emitMock = () => {
+        const t = Date.now() / 1000;
+        const nowIso = new Date().toISOString();
+        const mockLive: RpcNodeStatusMap = {
+          "sg-primary-01": {
+            client: "sg-primary-01",
+            time: nowIso,
+            cpu: 36 + Math.sin(t / 4) * 6,
+            gpu: 0,
+            ram: Math.round((4.8 + Math.sin(t / 9) * 0.25) * 1024 ** 3),
+            ram_total: 8 * 1024 ** 3,
+            swap: Math.round(0.24 * 1024 ** 3),
+            swap_total: 2 * 1024 ** 3,
+            load: 0.54,
+            load5: 0.61,
+            load15: 0.58,
+            temp: 42,
+            disk: Math.round(44 * 1024 ** 3),
+            disk_total: 120 * 1024 ** 3,
+            net_in: Math.round(8_600_000 + Math.sin(t / 2) * 1_800_000),
+            net_out: Math.round(2_400_000 + Math.cos(t / 2) * 650_000),
+            net_total_up: 312 * 1024 ** 3,
+            net_total_down: 620 * 1024 ** 3,
+            process: 138,
+            connections: 92,
+            connections_udp: 21,
+            uptime: 1_245_600,
+            online: true,
+          },
+          "jp-tokyo-02": {
+            client: "jp-tokyo-02",
+            time: nowIso,
+            cpu: 22 + Math.cos(t / 5) * 5,
+            gpu: 0,
+            ram: Math.round(1.9 * 1024 ** 3),
+            ram_total: 4 * 1024 ** 3,
+            swap: Math.round(0.1 * 1024 ** 3),
+            swap_total: 1 * 1024 ** 3,
+            load: 0.28,
+            load5: 0.31,
+            load15: 0.29,
+            temp: 39,
+            disk: Math.round(24 * 1024 ** 3),
+            disk_total: 60 * 1024 ** 3,
+            net_in: Math.round(3_200_000 + Math.sin(t / 3) * 500_000),
+            net_out: Math.round(920_000 + Math.cos(t / 3) * 200_000),
+            net_total_up: 145 * 1024 ** 3,
+            net_total_down: 288 * 1024 ** 3,
+            process: 94,
+            connections: 47,
+            connections_udp: 11,
+            uptime: 923_400,
+            online: true,
+          },
+          "hk-bgp-03": {
+            client: "hk-bgp-03",
+            time: nowIso,
+            cpu: 78 + Math.sin(t / 3) * 4,
+            gpu: 0,
+            ram: Math.round(1.52 * 1024 ** 3),
+            ram_total: 2 * 1024 ** 3,
+            swap: Math.round(0.18 * 1024 ** 3),
+            swap_total: 512 * 1024 ** 2,
+            load: 1.42,
+            load5: 1.35,
+            load15: 1.18,
+            temp: 55,
+            disk: Math.round(29 * 1024 ** 3),
+            disk_total: 40 * 1024 ** 3,
+            net_in: Math.round(12_400_000 + Math.cos(t / 2) * 2_100_000),
+            net_out: Math.round(4_800_000 + Math.sin(t / 2) * 900_000),
+            net_total_up: 186 * 1024 ** 3,
+            net_total_down: 245 * 1024 ** 3,
+            process: 112,
+            connections: 134,
+            connections_udp: 28,
+            uptime: 482_100,
+            online: true,
+          },
+          "de-fra-04": {
+            client: "de-fra-04",
+            time: nowIso,
+            cpu: 14 + Math.sin(t / 6) * 3,
+            gpu: 0,
+            ram: Math.round(1.1 * 1024 ** 3),
+            ram_total: 4 * 1024 ** 3,
+            swap: 0,
+            swap_total: 0,
+            load: 0.16,
+            load5: 0.19,
+            load15: 0.22,
+            temp: 34,
+            disk: Math.round(18 * 1024 ** 3),
+            disk_total: 80 * 1024 ** 3,
+            net_in: 840_000,
+            net_out: 410_000,
+            net_total_up: 512 * 1024 ** 3,
+            net_total_down: 980 * 1024 ** 3,
+            process: 68,
+            connections: 26,
+            connections_udp: 7,
+            uptime: 2_680_000,
+            online: true,
+          },
+          "us-lax-05": {
+            client: "us-lax-05",
+            time: "2026-12-05T14:02:10Z",
+            cpu: 0,
+            gpu: 0,
+            ram: 0,
+            ram_total: 2 * 1024 ** 3,
+            swap: 0,
+            swap_total: 1 * 1024 ** 3,
+            load: 0,
+            load5: 0,
+            load15: 0,
+            temp: 0,
+            disk: Math.round(15 * 1024 ** 3),
+            disk_total: 40 * 1024 ** 3,
+            net_in: 0,
+            net_out: 0,
+            net_total_up: 94 * 1024 ** 3,
+            net_total_down: 180 * 1024 ** 3,
+            process: 0,
+            connections: 0,
+            connections_udp: 0,
+            uptime: 0,
+            online: false,
+          },
+        };
+        this.listeners.forEach((listener) => listener(mockLive));
+      };
+      emitMock();
+      this.mockInterval = setInterval(emitMock, 2000);
+      return;
+    }
+
     if (this.ws && this.ws.readyState < 2) {
       return;
     }
@@ -408,6 +549,10 @@ export class WebSocketService {
   }
 
   disconnect() {
+    if (this.mockInterval) {
+      clearInterval(this.mockInterval);
+      this.mockInterval = null;
+    }
     if (this.ws) {
       this.ws.close();
       this.ws = null;

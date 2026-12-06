@@ -1,0 +1,1315 @@
+/*
+ * Purcarte-Rice unified Liquid Glass & Standard Surface material system.
+ *   .glass    Control layer (bars, popovers, dropdowns, hitokoto, footer capsule, dock, toasts).
+ *   .surface  Content layer (all cards, stats bar, group bar, host card, node cards, detail panels, charts).
+ * Controls placed on either material use translucent fills (.tg-btn, .tg-field, .tg-tag, .tg-switch),
+ * keeping the chrome monochrome and reserving colour for semantic gauges and primary actions.
+ */
+
+.num {
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: "tnum";
+}
+
+/* --- Two-layer Liquid Glass / Standard Surface material system --- */
+.glass,
+.surface,
+:root[data-liquid-glass="on"] .tg-card {
+  position: relative;
+  isolation: isolate;
+  color: var(--tg-ink);
+  text-shadow: var(--text-halo);
+}
+
+.glass {
+  --g-radius: 22px;
+  --g-blur: 7px;
+  --g-tone: var(--glass-tone);
+  border: 0;
+  border-radius: var(--g-radius);
+  background: var(--glass-tint), rgb(var(--tone) / var(--g-tone));
+  -webkit-backdrop-filter: blur(var(--g-blur)) var(--glass-filter);
+  backdrop-filter: blur(var(--g-blur)) var(--glass-filter);
+  box-shadow: var(--glass-inner), var(--glass-drop);
+}
+
+.glass[data-shape="capsule"] {
+  --g-radius: 999px;
+}
+
+.glass[data-size="large"] {
+  --g-radius: 28px;
+  --g-blur: 13px;
+  box-shadow: var(--glass-inner), var(--glass-drop-large);
+}
+
+.glass::before,
+.surface::before,
+:root[data-liquid-glass="on"] .tg-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1px;
+  border-radius: inherit;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+
+.glass::before {
+  background: var(--glass-rim);
+}
+
+.surface::before,
+:root[data-liquid-glass="on"] .tg-card::before {
+  background: var(--surface-rim);
+}
+
+/* Sticky/floating bars isolate backdrop-filter on ::after so child animations don't fracture backdrop sampling. */
+.glass-bar {
+  isolation: auto;
+  background: transparent;
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  box-shadow: var(--glass-drop);
+}
+
+.glass-bar::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-tint), rgb(var(--tone) / var(--g-tone));
+  -webkit-backdrop-filter: blur(var(--g-blur)) var(--glass-filter);
+  backdrop-filter: blur(var(--g-blur)) var(--glass-filter);
+  box-shadow: var(--glass-inner);
+  pointer-events: none;
+}
+
+.surface,
+:root[data-liquid-glass="on"] .tg-card {
+  --s-radius: 24px;
+  --s-pad: 18px;
+  --s-blur: var(--purcarte-blur, 14px);
+  border: 0;
+  border-radius: var(--s-radius);
+  background: var(--surface-tint), rgb(var(--tone) / var(--surface-tone));
+  -webkit-backdrop-filter: blur(var(--s-blur)) var(--surface-filter);
+  backdrop-filter: blur(var(--s-blur)) var(--surface-filter);
+  box-shadow: var(--surface-edge), var(--surface-drop);
+}
+
+.surface[data-size="large"],
+:root[data-liquid-glass="on"] .tg-card[data-size="large"] {
+  --s-radius: 28px;
+  --s-pad: 24px;
+}
+
+.surface[data-stale],
+:root[data-liquid-glass="on"] .tg-card[data-stale] {
+  opacity: 0.84;
+}
+
+:is(.glass, .surface, .tg-card)[data-interactive]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(
+    320px circle at var(--mx, 50%) var(--my, 0%),
+    var(--pointer-light),
+    transparent 65%
+  );
+  opacity: 0;
+  transition: opacity 240ms ease;
+  pointer-events: none;
+}
+
+:is(.glass, .surface, .tg-card)[data-interactive] {
+  transition:
+    scale 420ms var(--spring),
+    translate 320ms var(--ease-out),
+    filter 180ms ease,
+    box-shadow 240ms ease,
+    opacity var(--ui-fade, 280ms var(--ease-out));
+}
+
+:is(.surface, .tg-card)[data-interactive]:active {
+  scale: 0.99;
+}
+
+.glass[data-interactive]:active {
+  scale: 1.035;
+  filter: brightness(1.16);
+}
+
+@media (hover: hover) {
+  :root[data-glass="full"] :is(.glass, .surface, .tg-card)[data-interactive]:hover::after {
+    opacity: 1;
+  }
+
+  :is(.surface, .tg-card)[data-interactive]:hover:not(:active) {
+    translate: 0 -2px;
+    box-shadow: var(--surface-edge), var(--surface-drop-hover);
+  }
+
+  .glass[data-interactive]:hover {
+    filter: brightness(1.08);
+  }
+}
+
+:root[data-glass="full"] .glass[data-refract]:not(.glass-bar) {
+  -webkit-backdrop-filter: var(--refract) var(--glass-filter);
+  backdrop-filter: var(--refract) var(--glass-filter);
+}
+
+:root[data-glass="full"] .glass-bar[data-refract]::after {
+  -webkit-backdrop-filter: var(--refract) var(--glass-filter);
+  backdrop-filter: var(--refract) var(--glass-filter);
+}
+
+.glass-lens {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+}
+
+.tg-well {
+  border-radius: max(12px, calc(var(--s-radius, 24px) - var(--s-pad, 14px)));
+  background: var(--tg-well);
+  box-shadow: var(--tg-well-edge);
+}
+
+.tg-divider {
+  border-top: 1px solid var(--tg-hairline);
+}
+
+/* Full-viewport seasonal particle ambient layer */
+.particles-canvas {
+  position: fixed;
+  inset: 0;
+  z-index: 15;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+/* Unified Liquid Glass Big Bubble StatsBar style */
+.stats-bubble {
+  --g-radius: 30px;
+  --g-blur: 14px;
+  --g-tone: var(--surface-tone);
+}
+
+.stats-bubble-divider {
+  display: none;
+}
+
+.stats-bubble-greeting {
+  background: transparent;
+  color: var(--tg-ink);
+  text-align: left;
+  transition:
+    transform 260ms var(--spring),
+    opacity 180ms ease;
+}
+
+@media (hover: hover) {
+  .stats-bubble-greeting:hover {
+    transform: translateY(-1px);
+    opacity: 0.9;
+  }
+}
+
+.stats-bubble-greeting:active {
+  transform: scale(0.97);
+}
+
+@container (min-width: 1060px) {
+  .stats-bubble {
+    --g-radius: 44px;
+  }
+
+  .stats-bubble-divider {
+    display: block;
+    width: 1px;
+    align-self: stretch;
+    margin: 4px 0;
+    flex: none;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--tg-hairline) 18%,
+      var(--tg-hairline) 82%,
+      transparent 100%
+    );
+  }
+
+  .stats-bubble-cell {
+    padding: 2px 14px;
+    position: relative;
+  }
+
+  .stats-bubble-cell:first-child {
+    padding-left: 4px;
+  }
+
+  .stats-bubble-cell:last-child {
+    padding-right: 4px;
+  }
+
+  .stats-bubble-cell + .stats-bubble-cell::before {
+    content: "";
+    position: absolute;
+    left: 0;
+    top: 10%;
+    bottom: 10%;
+    width: 1px;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--tg-hairline) 22%,
+      var(--tg-hairline) 78%,
+      transparent 100%
+    );
+    pointer-events: none;
+  }
+}
+
+/* Floating overlay glass (popovers, dropdown menus, select menus, dialogs, toasts) */
+.glass.tg-popover,
+.glass.tg-menu,
+.glass.tg-toast {
+  --g-tone: var(--glass-overlay-tone);
+  --g-blur: 18px;
+}
+
+.glass.tg-popover {
+  --g-radius: 24px;
+  width: min(21rem, calc(100vw - 24px));
+  padding: 16px;
+}
+
+.glass.tg-menu {
+  --g-radius: 20px;
+  padding: 6px;
+}
+
+.glass.tg-toast {
+  --g-radius: 999px;
+}
+
+/* Simple tier fallback */
+:root[data-glass="simple"] :is(.glass, .surface, .tg-card) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--panel);
+  box-shadow: var(--panel-edge);
+  text-shadow: none;
+}
+
+:root[data-glass="simple"] .glass {
+  background: var(--panel-raised);
+}
+
+:root[data-glass="simple"] :is(.glass, .surface, .tg-card)::before,
+:root[data-glass="simple"] :is(.glass, .surface, .tg-card)::after {
+  display: none;
+}
+
+:root[data-liquid-glass="on"] .purcarte-blur:not(.tg-card):not(.glass) {
+  border: 0;
+  border-radius: 20px;
+  background: var(--glass-tint), rgb(var(--tone) / var(--glass-overlay-tone));
+  -webkit-backdrop-filter: blur(18px) var(--glass-filter);
+  backdrop-filter: blur(18px) var(--glass-filter);
+  box-shadow: var(--glass-inner), var(--glass-drop);
+  color: var(--tg-ink);
+}
+
+:root[data-liquid-glass="on"][data-glass="simple"] .purcarte-blur:not(.tg-card):not(.glass) {
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
+  background: var(--panel-raised);
+  box-shadow: var(--panel-edge);
+}
+
+/* --- Controls on Glass / Surface --- */
+.tg-btn {
+  --bg: var(--tg-fill);
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 34px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--bg);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline), inset 0 1px 0 0 var(--tg-control-sheen);
+  color: var(--tg-ink);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    scale 420ms var(--spring),
+    background-color 160ms ease,
+    color 160ms ease,
+    filter 160ms ease,
+    opacity 180ms ease;
+}
+
+.tg-btn[data-icon] {
+  width: 34px;
+  padding: 0;
+}
+
+.tg-btn[data-size="small"] {
+  min-height: 28px;
+  padding: 0 11px;
+  font-size: 12px;
+}
+
+.tg-btn[data-size="small"][data-icon] {
+  width: 28px;
+  padding: 0;
+}
+
+.tg-btn[data-variant="ghost"] {
+  --bg: transparent;
+  box-shadow: none;
+  color: var(--tg-ink-2);
+}
+
+.tg-btn[data-variant="prominent"] {
+  --bg: var(--tg-tint);
+  box-shadow:
+    inset 0 1px 0 0 rgb(255 255 255 / 0.32),
+    0 4px 12px -4px color-mix(in srgb, var(--tg-tint) 50%, transparent);
+  color: #fff;
+  font-weight: 600;
+  text-shadow: none;
+}
+
+.tg-btn:active:not(:disabled) {
+  --bg: var(--tg-fill-press);
+  scale: 1.04;
+}
+
+.tg-btn[data-variant="prominent"]:active:not(:disabled) {
+  --bg: var(--tg-tint);
+  filter: brightness(1.18);
+}
+
+.tg-btn[data-state="on"],
+.tg-btn[aria-pressed="true"] {
+  --bg: var(--tg-selected);
+  box-shadow: none;
+  color: var(--tg-selected-ink);
+  text-shadow: none;
+}
+
+.tg-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.42;
+}
+
+@media (hover: hover) {
+  .tg-btn:hover:not(:disabled, :active, [data-state="on"], [aria-pressed="true"], [data-variant="prominent"]) {
+    --bg: var(--tg-fill-hover);
+    color: var(--tg-ink);
+  }
+  .tg-btn[data-variant="prominent"]:hover:not(:disabled, :active) {
+    filter: brightness(1.1);
+  }
+}
+
+.tg-field {
+  min-width: 0;
+  min-height: 36px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 999px;
+  background: var(--tg-fill);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline);
+  color: var(--tg-ink);
+  font-size: 13px;
+  outline: none;
+  transition: background-color 160ms ease, box-shadow 160ms ease;
+}
+
+.tg-field::placeholder {
+  color: var(--tg-ink-3);
+}
+
+.tg-field:focus,
+.tg-field:focus-visible {
+  background: var(--tg-fill-hover);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--tg-ink) 38%, transparent);
+}
+
+.tg-segmented {
+  position: relative;
+  display: inline-grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  width: 100%;
+  min-height: 34px;
+  padding: 3px;
+  border-radius: 999px;
+  background: var(--tg-fill);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline);
+}
+
+.tg-segmented-thumb {
+  position: absolute;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  border-radius: 999px;
+  background: var(--tg-segment);
+  box-shadow: var(--tg-segment-edge);
+  transform: translateX(calc(var(--index) * 100%));
+  transition: transform 420ms var(--spring);
+}
+
+.tg-segmented-item {
+  position: relative;
+  z-index: 1;
+  min-width: 0;
+  padding: 0 12px;
+  border-radius: 999px;
+  color: var(--tg-ink-2);
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  transition: color 160ms ease;
+  white-space: nowrap;
+}
+
+.tg-segmented-item[data-state="on"] {
+  color: var(--tg-ink);
+}
+
+.tg-segmented-item:disabled {
+  cursor: not-allowed;
+  opacity: 0.35;
+}
+
+.tg-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--tg-fill);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline);
+  color: var(--tg-ink-2);
+  font-size: 11.5px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.tg-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--tg-ink-2);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.tg-switch {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  width: 46px;
+  height: 26px;
+  padding: 2.5px;
+  border-radius: 999px;
+  background: var(--tg-track);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline);
+  cursor: pointer;
+  transition: background-color 220ms ease;
+}
+
+.tg-switch[data-state="checked"] {
+  background: var(--tg-on);
+}
+
+.tg-switch-thumb {
+  display: block;
+  width: 21px;
+  height: 21px;
+  border-radius: 999px;
+  background: #fff;
+  box-shadow: 0 2px 6px 0 rgb(0 0 0 / 0.28), 0 0 0 0.5px rgb(0 0 0 / 0.1);
+  transition: transform 360ms var(--spring);
+}
+
+.tg-switch[data-state="checked"] .tg-switch-thumb {
+  transform: translateX(20px);
+}
+
+.tg-switch:disabled {
+  cursor: not-allowed;
+  opacity: 0.45;
+}
+
+/* Unified Liquid Glass meter bars */
+.tg-meter {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--gauge-track);
+}
+
+.tg-meter-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--level, var(--tg-ok));
+  box-shadow: 0 0 8px color-mix(in srgb, var(--level, var(--tg-ok)) 42%, transparent);
+  transition: width 420ms cubic-bezier(0.3, 0.7, 0.2, 1), background-color 360ms ease;
+}
+
+/* --- Full-screen layered background stage --- */
+.bg-root {
+  --bg-dim: 0.25;
+  --bg-blur: 0px;
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  background: var(--page);
+}
+
+.bg-root[data-gradient] {
+  background: var(--backdrop);
+}
+
+.bg-image {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 600ms ease;
+  user-select: none;
+}
+
+.bg-image[data-blurred] {
+  inset: calc(var(--bg-blur) * -2);
+  width: calc(100% + var(--bg-blur) * 4);
+  height: calc(100% + var(--bg-blur) * 4);
+  filter: blur(var(--bg-blur));
+  transition: opacity 600ms ease, filter 360ms ease;
+}
+
+.bg-root[data-clear] .bg-image[data-blurred] {
+  filter: blur(0px);
+}
+
+.bg-image[data-ready] {
+  opacity: 1;
+}
+
+.bg-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transition: filter 360ms ease;
+}
+
+.bg-video[data-blurred] {
+  filter: blur(var(--bg-blur));
+}
+
+.bg-root[data-clear] .bg-video[data-blurred] {
+  filter: blur(0px);
+}
+
+.bg-dim {
+  position: absolute;
+  inset: 0;
+  background: rgb(var(--scrim) / var(--bg-dim));
+  transition: opacity 360ms ease;
+  pointer-events: none;
+}
+
+.bg-root[data-clear] .bg-dim {
+  opacity: 0;
+}
+
+.bg-stage-dismiss {
+  position: fixed;
+  inset: 0;
+  z-index: 38;
+  cursor: pointer;
+}
+
+.scroll-edge {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 9;
+  height: 76px;
+  background: linear-gradient(var(--edge-fade), transparent);
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 220ms ease, visibility 0s linear 220ms;
+  pointer-events: none;
+}
+
+.scroll-edge[data-scrolled] {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 220ms ease, visibility 0s;
+}
+
+/*
+ * Pure wallpaper viewing mode:
+ * Keep .ui-shell and non-simple .glass-bar wrappers at opacity: 1 at ALL times so no
+ * ancestor ever creates a Backdrop Root (which causes backdrop-filter to lose the wallpaper
+ * and flash solid black during hide/restore transitions). Fade each material piece directly.
+ */
+.ui-shell {
+  --ui-fade: 280ms var(--ease-out);
+  transition: visibility 0s;
+}
+
+.ui-shell[data-hidden] {
+  --ui-fade: 240ms ease;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s linear 240ms;
+}
+
+:where(.ui-shell) :where(.surface, .tg-card, .glass:not(.glass-bar)),
+:where(
+  .ui-shell,
+  .ui-shell :not(.glass, .surface, .tg-card):has(.glass, .surface, .tg-card)
+) > :where(:not(.glass, .surface, .tg-card, :has(.glass, .surface, .tg-card))) {
+  transition:
+    opacity var(--ui-fade),
+    translate var(--ui-fade);
+}
+
+.ui-shell[data-hidden] :is(.surface, .tg-card, .glass:not(.glass-bar)),
+:is(
+  .ui-shell[data-hidden],
+  .ui-shell[data-hidden] :not(.glass, .surface, .tg-card):has(.glass, .surface, .tg-card)
+) > :not(.glass, .surface, .tg-card, :has(.glass, .surface, .tg-card)) {
+  opacity: 0;
+}
+
+.ui-shell[data-hidden] :is(.surface, .tg-card, .glass:not(.glass-bar)) {
+  translate: 0 6px;
+}
+
+:root:not([data-glass="simple"]) .ui-shell .glass-bar {
+  transition:
+    box-shadow var(--ui-fade),
+    translate var(--ui-fade);
+}
+
+:root:not([data-glass="simple"]) .ui-shell[data-hidden] .glass-bar {
+  box-shadow: none;
+  translate: 0 -8px;
+}
+
+:root:not([data-glass="simple"]) .ui-shell .glass-bar::before,
+:root:not([data-glass="simple"]) .ui-shell .glass-bar::after {
+  transition: opacity var(--ui-fade);
+}
+
+:where(:root:not([data-glass="simple"]) .ui-shell .glass-bar > :not(.glass-lens)) {
+  transition: opacity var(--ui-fade);
+}
+
+:root:not([data-glass="simple"]) .ui-shell[data-hidden] .glass-bar::before,
+:root:not([data-glass="simple"]) .ui-shell[data-hidden] .glass-bar::after,
+:root:not([data-glass="simple"]) .ui-shell[data-hidden] .glass-bar > :not(.glass-lens) {
+  opacity: 0;
+}
+
+:root[data-glass="simple"] .ui-shell .glass-bar {
+  transition:
+    opacity var(--ui-fade),
+    translate var(--ui-fade);
+}
+
+:root[data-glass="simple"] .ui-shell[data-hidden] .glass-bar {
+  opacity: 0;
+  translate: 0 -8px;
+}
+
+/* Unified Liquid Glass Footer bar */
+.footer-bar {
+  --g-radius: 24px;
+  --g-blur: 14px;
+  --g-tone: var(--surface-tone);
+}
+
+@media (min-width: 768px) {
+  .footer-bar {
+    --g-radius: 999px;
+  }
+}
+
+.footer-bar:not(:has([data-hitokoto-inline])) {
+  width: auto;
+  justify-content: center;
+}
+
+.footer-bar:not(:has([data-hitokoto-inline])) .footer-bar-sep {
+  display: none;
+}
+
+.footer-bar-sep {
+  width: 100%;
+  height: 1px;
+  background: var(--tg-hairline);
+}
+
+@media (min-width: 768px) {
+  .footer-bar-sep {
+    width: 1px;
+    height: auto;
+    align-self: stretch;
+    margin: 4px 0;
+    flex: none;
+    background: linear-gradient(
+      180deg,
+      transparent 0%,
+      var(--tg-hairline) 20%,
+      var(--tg-hairline) 80%,
+      transparent 100%
+    );
+  }
+}
+
+.footer-credit-link {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  color: var(--tg-ink);
+  font-weight: 500;
+  transition:
+    background-color 180ms ease,
+    color 180ms ease,
+    transform 240ms var(--spring);
+}
+
+@media (hover: hover) {
+  .footer-credit-link:hover {
+    background: var(--tg-fill);
+  }
+}
+
+.footer-credit-link:active {
+  transform: scale(0.97);
+}
+
+/* Floating Ambient Dock */
+.ambient-dock {
+  animation: tg-fade-up 340ms var(--ease-out) 60ms backwards;
+}
+
+.bg-stage-bar {
+  animation: tg-rise-in 260ms var(--ease-out) backwards;
+}
+
+.tg-btn[data-icon].dock-top {
+  width: 0;
+  min-height: 0;
+  margin-left: -4px;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.7;
+  pointer-events: none;
+  transition:
+    width 240ms var(--ease-out),
+    margin-left 240ms var(--ease-out),
+    opacity 180ms ease,
+    scale 280ms var(--spring),
+    visibility 0s linear 240ms;
+}
+
+.tg-btn[data-icon].dock-top[data-visible] {
+  width: 34px;
+  min-height: 34px;
+  margin-left: 0;
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  pointer-events: auto;
+  transition:
+    width 240ms var(--ease-out),
+    margin-left 240ms var(--ease-out),
+    opacity 180ms ease,
+    scale 280ms var(--spring),
+    visibility 0s;
+}
+
+/* --- Gauges & Visualizations --- */
+[data-level="ok"] {
+  --level: var(--tg-ok);
+}
+[data-level="warn"] {
+  --level: var(--tg-warn);
+}
+[data-level="bad"] {
+  --level: var(--tg-bad);
+}
+[data-level="none"] {
+  --level: var(--tg-ink-3);
+}
+
+[data-stale] .viz {
+  filter: saturate(0.14) brightness(0.92);
+  opacity: 0.78;
+}
+
+.gauge {
+  position: relative;
+  display: grid;
+  flex: none;
+  place-items: center;
+}
+
+.gauge svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+.gauge-track {
+  stroke: var(--gauge-track);
+}
+
+.gauge-arc {
+  stroke: var(--level);
+  filter: drop-shadow(0 0 6px color-mix(in srgb, var(--level) 55%, transparent));
+  transition:
+    stroke-dasharray 420ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    stroke-dashoffset 420ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    stroke 400ms ease,
+    opacity 200ms ease;
+}
+
+.gauge-center {
+  position: relative;
+  line-height: 1;
+  text-align: center;
+}
+
+.liquid {
+  display: block;
+  flex: none;
+  overflow: visible;
+}
+
+.liquid-water {
+  fill: var(--level);
+  transition:
+    transform 600ms cubic-bezier(0.3, 0.7, 0.2, 1),
+    fill 400ms ease;
+}
+
+.liquid-wave {
+  animation: tg-liquid-drift 6s linear infinite;
+}
+
+.liquid-wave[data-back] {
+  animation-duration: 9s;
+  animation-direction: reverse;
+  opacity: 0.45;
+}
+
+.status-dot {
+  --dot: var(--tg-idle);
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 0.55rem;
+  height: 0.55rem;
+  border-radius: 999px;
+  background: var(--dot);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--dot) 24%, transparent);
+}
+
+.status-dot[data-tone="ok"] {
+  --dot: var(--tg-ok);
+}
+.status-dot[data-tone="warn"] {
+  --dot: var(--tg-warn);
+}
+.status-dot[data-tone="bad"] {
+  --dot: var(--tg-bad);
+}
+
+.status-dot[data-pulse]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: var(--dot);
+  animation: tg-dot-pulse 2.4s ease-out infinite;
+}
+
+.status-dot[data-size="sm"] {
+  width: 0.45rem;
+  height: 0.45rem;
+  box-shadow: 0 0 0 2.5px color-mix(in srgb, var(--dot) 24%, transparent);
+}
+
+.status-badge {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 6px;
+  height: 24px;
+  padding: 0 9px;
+  border-radius: 999px;
+  background: var(--tg-fill);
+  box-shadow: inset 0 0 0 0.5px var(--tg-hairline);
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  margin-right: 5px;
+  border-radius: 999px;
+  vertical-align: 1px;
+}
+
+/* Motion helpers & Apple Liquid Glass choreography */
+.tg-spinning {
+  animation: tg-spin 750ms linear infinite;
+}
+
+.tg-quote-swap {
+  animation: tg-fade-up 260ms var(--ease-out) backwards;
+}
+
+.tg-footer-enter {
+  animation: tg-rise-in 360ms var(--ease-out) 120ms backwards;
+}
+
+/* Header entrance: keep .glass-bar itself at opacity: 1 so ::after backdrop-filter stays active on frame 0 */
+.tg-bar-enter {
+  animation: tg-bar-drop 360ms var(--ease-out) backwards;
+}
+
+.tg-bar-enter::before,
+.tg-bar-enter::after,
+.tg-bar-enter > :not(.glass-lens) {
+  animation: tg-overlay-in 320ms var(--ease-out) backwards;
+}
+
+/* Direct-to-material staggered page entrance (never wraps glass in an opacity < 1 parent) */
+.tg-stage > .surface,
+.tg-stage > .tg-card,
+.tg-stage > .glass,
+.tg-stage > section > .surface,
+.tg-stage > section > .tg-card,
+.tg-stage > section > .glass,
+.tg-stage > div > .surface,
+.tg-stage > div > .tg-card,
+.tg-stage > div > .glass {
+  animation: tg-rise-in 360ms var(--ease-out) var(--stagger, 0ms) backwards;
+}
+
+.tg-stage > :nth-child(1) { --stagger: 0ms; }
+.tg-stage > :nth-child(2) { --stagger: 45ms; }
+.tg-stage > :nth-child(3) { --stagger: 90ms; }
+.tg-stage > :nth-child(4) { --stagger: 130ms; }
+.tg-stage > :nth-child(n + 5) { --stagger: 165ms; }
+
+.tg-rise {
+  animation: tg-rise-in 320ms var(--ease-out) backwards;
+}
+
+.tg-stagger-grid > :is(.surface, .tg-card, .glass) {
+  animation: tg-rise-in 360ms var(--ease-out) backwards;
+}
+
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(1) { animation-delay: 25ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(2) { animation-delay: 55ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(3) { animation-delay: 85ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(4) { animation-delay: 115ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(5) { animation-delay: 145ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(6) { animation-delay: 175ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(7) { animation-delay: 200ms; }
+.tg-stagger-grid > :is(.surface, .tg-card, .glass):nth-child(n + 8) { animation-delay: 225ms; }
+
+/* Spring Popover / Dropdown / Select transitions */
+.tg-popover[data-state="open"],
+.tg-menu[data-state="open"] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, top right));
+  animation: tg-popover-in 240ms var(--spring) both;
+}
+
+.tg-popover[data-state="closed"],
+.tg-menu[data-state="closed"] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, var(--radix-select-content-transform-origin, top right));
+  animation: tg-popover-out 140ms ease both;
+}
+
+/* Modal overlay & glass panel (siblings so panel backdrop-filter never flashes black) */
+.tg-modal-overlay {
+  animation: tg-overlay-in 220ms ease both;
+}
+
+.tg-modal-overlay[data-state="closed"] {
+  animation: tg-overlay-out 180ms ease both;
+}
+
+.tg-modal-panel {
+  animation: tg-dialog-in 280ms var(--spring) both;
+}
+
+.tg-modal-panel[data-state="closed"] {
+  animation: tg-dialog-out 170ms ease both;
+}
+
+/* Settings side drawer & subpage swap */
+.tg-drawer-right {
+  animation: tg-drawer-in-right 300ms var(--ease-out) backwards;
+}
+
+.tg-drawer-bottom {
+  animation: tg-drawer-in-bottom 300ms var(--ease-out) backwards;
+}
+
+.tg-panel-swap {
+  animation: tg-panel-swap 220ms var(--ease-out) backwards;
+}
+
+/* Tactile icon & chevron micro-motion */
+.tg-icon-swap {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  animation: tg-icon-pop 300ms var(--spring) backwards;
+}
+
+.tg-chevron-nudge {
+  transition: transform 240ms var(--spring);
+}
+
+@media (hover: hover) {
+  .group:hover .tg-chevron-nudge {
+    transform: translateX(3px);
+  }
+}
+
+.tg-select-chevron {
+  transition: transform 220ms var(--ease-out);
+}
+
+[data-state="open"] > .tg-select-chevron {
+  transform: rotate(180deg);
+}
+
+@keyframes tg-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+
+@keyframes tg-bar-drop {
+  from {
+    translate: 0 -14px;
+    scale: 0.992;
+  }
+  to {
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes tg-overlay-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes tg-overlay-out {
+  from {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+  }
+}
+
+@keyframes tg-fade-up {
+  from {
+    opacity: 0;
+    translate: 0 8px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes tg-rise-in {
+  from {
+    opacity: 0;
+    translate: 0 14px;
+    scale: 0.986;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes tg-popover-in {
+  from {
+    opacity: 0;
+    translate: 0 -6px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes tg-popover-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 -4px;
+    scale: 0.96;
+  }
+}
+
+@keyframes tg-dialog-in {
+  from {
+    opacity: 0;
+    translate: 0 10px;
+    scale: 0.94;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+}
+
+@keyframes tg-dialog-out {
+  from {
+    opacity: 1;
+    translate: 0 0;
+    scale: 1;
+  }
+  to {
+    opacity: 0;
+    translate: 0 6px;
+    scale: 0.96;
+  }
+}
+
+@keyframes tg-drawer-in-right {
+  from {
+    opacity: 0;
+    translate: 30px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes tg-drawer-in-bottom {
+  from {
+    opacity: 0;
+    translate: 0 36px;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes tg-panel-swap {
+  from {
+    opacity: 0;
+    translate: 10px 0;
+  }
+  to {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+
+@keyframes tg-icon-pop {
+  from {
+    opacity: 0;
+    rotate: -42deg;
+    scale: 0.6;
+  }
+  to {
+    opacity: 1;
+    rotate: 0deg;
+    scale: 1;
+  }
+}
+
+@keyframes tg-liquid-drift {
+  to {
+    transform: translateX(-100px);
+  }
+}
+
+@keyframes tg-dot-pulse {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+}
+
+:root[data-motion="off"] *,
+:root[data-motion="off"] *::before,
+:root[data-motion="off"] *::after {
+  animation: none !important;
+  transition: none !important;
+}

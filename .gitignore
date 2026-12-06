@@ -8,11 +8,12 @@ pnpm-debug.log*
 
 # Dependency directories
 node_modules/
-package-lock.json
 
 # Build output
 dist/
 dist-ssr/
+.theme-stage/
+*.zip
 *.local
 bundle-analysis.html
 

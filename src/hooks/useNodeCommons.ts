@@ -106,10 +106,14 @@ export const useNodeListCommons = (searchTerm: string) => {
   ]);
 
   const stats = useMemo(() => {
+    const regions = Array.from(
+      new Set(filteredNodes.map((n) => n.region).filter(Boolean))
+    );
     return {
       onlineCount: filteredNodes.filter((n) => n.stats?.online).length,
       totalCount: filteredNodes.length,
-      uniqueRegions: new Set(filteredNodes.map((n) => n.region)).size,
+      uniqueRegions: regions.length,
+      regions,
       totalTrafficUp: filteredNodes.reduce(
         (acc, node) => acc + (node.stats?.net_total_up || 0),
         0

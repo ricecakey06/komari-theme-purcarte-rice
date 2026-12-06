@@ -12,7 +12,7 @@ import {
   Menu,
 } from "lucide-react";
 import { forwardRef, useEffect, useState } from "react";
-import { useLocation } from "react-router-dom";
+import { Link, useLocation } from "react-router-dom";
 import { useAppConfig } from "@/config";
 import { useTheme } from "@/hooks/useTheme";
 import { useIsMobile } from "@/hooks/useMobile";
@@ -31,6 +31,9 @@ import { StatsBar } from "../sections/StatsBar";
 import type { StatsBarProps } from "../sections/StatsBar";
 import EditButton from "../settings/EditButton";
 import { Card } from "../ui/card";
+import { Glass } from "@/glass/Glass";
+import { StatusDot } from "@/viz/StatusDot";
+import { DisplaySettings } from "@/features/shell/DisplaySettings";
 import { cn } from "@/utils";
 
 interface HeaderProps extends Partial<StatsBarProps> {
@@ -113,7 +116,7 @@ const ViewModeSwitcher = ({ isMobile }: { isMobile?: boolean }) => {
           <Icon className="size-4 mr-2 text-primary" />
           <span>{t("header.toggleView")}</span>
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="purcarte-blur border-(--accent-4)/50 rounded-xl">
+        <DropdownMenuSubContent>
           <ViewMenuItems setViewMode={setViewMode} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
@@ -123,13 +126,19 @@ const ViewModeSwitcher = ({ isMobile }: { isMobile?: boolean }) => {
   return (
     <DropdownMenu modal={false}>
       <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Icon className="size-5 text-primary" />
-        </Button>
+        <button
+          type="button"
+          className="tg-btn"
+          data-icon=""
+          aria-label={t("header.toggleView")}
+          title={t("header.toggleView")}
+        >
+          <span key={viewMode} className="tg-icon-swap">
+            <Icon className="size-4" aria-hidden="true" />
+          </span>
+        </button>
       </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="purcarte-blur mt-[.5rem] border-(--accent-4)/50 rounded-xl">
+      <DropdownMenuContent align="end">
         <ViewMenuItems setViewMode={setViewMode} />
       </DropdownMenuContent>
     </DropdownMenu>
@@ -137,7 +146,7 @@ const ViewModeSwitcher = ({ isMobile }: { isMobile?: boolean }) => {
 };
 
 const ThemeSwitcher = ({ isMobile }: { isMobile?: boolean }) => {
-  const { rawAppearance, setAppearance } = useTheme();
+  const { appearance, rawAppearance, setAppearance } = useTheme();
   const { t } = useLocale();
   const Icon = ThemeIcons[rawAppearance];
 
@@ -148,26 +157,34 @@ const ThemeSwitcher = ({ isMobile }: { isMobile?: boolean }) => {
           <Icon className="size-4 mr-2 text-primary" />
           <span>{t("header.toggleTheme")}</span>
         </DropdownMenuSubTrigger>
-        <DropdownMenuSubContent className="purcarte-blur border-(--accent-4)/50 rounded-xl">
+        <DropdownMenuSubContent>
           <ThemeMenuItems setAppearance={setAppearance} />
         </DropdownMenuSubContent>
       </DropdownMenuSub>
     );
   }
 
+  const nextScheme = appearance === "dark" ? "light" : "dark";
+  const label =
+    appearance === "dark" ? t("header.lightMode") : t("header.darkMode");
+
   return (
-    <DropdownMenu modal={false}>
-      <DropdownMenuTrigger asChild>
-        <Button variant="ghost" size="icon">
-          <Icon className="size-5 text-primary" />
-        </Button>
-      </DropdownMenuTrigger>
-      <DropdownMenuContent
-        align="end"
-        className="purcarte-blur mt-[.5rem] border-(--accent-4)/50 rounded-xl">
-        <ThemeMenuItems setAppearance={setAppearance} />
-      </DropdownMenuContent>
-    </DropdownMenu>
+    <button
+      type="button"
+      className="tg-btn"
+      data-icon=""
+      aria-label={label}
+      title={label}
+      onClick={() => setAppearance(nextScheme)}
+    >
+      <span key={appearance} className="tg-icon-swap">
+        {appearance === "dark" ? (
+          <Sun className="size-4" aria-hidden="true" />
+        ) : (
+          <Moon className="size-4" aria-hidden="true" />
+        )}
+      </span>
+    </button>
   );
 };
 
@@ -184,7 +201,8 @@ const AdminButton = ({ isMobile }: { isMobile?: boolean }) => {
           href="/admin"
           target="_blank"
           rel="noopener noreferrer"
-          className="flex items-center">
+          className="flex items-center"
+        >
           <CircleUserIcon className="size-4 mr-2 text-primary" />
           <span>{t("header.admin")}</span>
         </a>
@@ -193,10 +211,16 @@ const AdminButton = ({ isMobile }: { isMobile?: boolean }) => {
   }
 
   return (
-    <a href="/admin" target="_blank" rel="noopener noreferrer">
-      <Button variant="ghost" size="icon">
-        <CircleUserIcon className="size-5 text-primary" />
-      </Button>
+    <a
+      href="/admin"
+      target="_blank"
+      rel="noopener noreferrer"
+      className="tg-btn"
+      data-icon=""
+      aria-label={t("header.admin")}
+      title={t("header.admin")}
+    >
+      <CircleUserIcon className="size-4" aria-hidden="true" />
     </a>
   );
 };
@@ -222,16 +246,22 @@ const SearchBar = ({
     return (
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button variant="ghost" size="icon" className="relative group">
-            <Search className="size-5 text-primary" />
+          <button
+            type="button"
+            className="tg-btn relative"
+            data-icon=""
+            aria-label={t("search._")}
+          >
+            <Search className="size-4" aria-hidden="true" />
             {searchTerm && (
-              <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-(--accent-indicator) transform -translate-x-1/2"></span>
+              <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-(--accent-indicator)" />
             )}
-          </Button>
+          </button>
         </DropdownMenuTrigger>
         <DropdownMenuContent
           align="end"
-          className="purcarte-blur border-(--accent-4)/50 rounded-xl w-[90vw] translate-x-[5vw] mt-[.5rem] max-w-screen-2xl">
+          className="w-[90vw] translate-x-[5vw] max-w-screen-2xl"
+        >
           <div className="p-2">
             <Input
               type="search"
@@ -252,12 +282,13 @@ const SearchBar = ({
     <>
       <div
         className={`flex items-center transition-all duration-300 ease-in-out overflow-hidden transform ${
-          isSearchOpen ? "w-48 opacity-100" : "w-0 opacity-0"
-        }`}>
+          isSearchOpen ? "w-44 opacity-100" : "w-0 opacity-0"
+        }`}
+      >
         <Input
           type="search"
           placeholder={t("search.placeholder")}
-          className={`transition-all duration-300 ease-in-out ${
+          className={`h-8 rounded-full transition-all duration-300 ease-in-out ${
             !isSearchOpen && "invisible"
           }`}
           value={searchTerm}
@@ -266,16 +297,19 @@ const SearchBar = ({
           }
         />
       </div>
-      <Button
-        variant="ghost"
-        size="icon"
-        className="relative group"
-        onClick={() => setIsSearchOpen(!isSearchOpen)}>
-        <Search className="size-5 text-primary" />
+      <button
+        type="button"
+        className="tg-btn relative"
+        data-icon=""
+        aria-label={t("search._")}
+        title={t("search._")}
+        onClick={() => setIsSearchOpen(!isSearchOpen)}
+      >
+        <Search className="size-4" aria-hidden="true" />
         {searchTerm && (
-          <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-(--accent-indicator) transform -translate-x-1/2"></span>
+          <span className="absolute top-1 right-1 w-1.5 h-1.5 rounded-full bg-(--accent-indicator)" />
         )}
-      </Button>
+      </button>
     </>
   );
 };
@@ -287,11 +321,13 @@ export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
     setSearchTerm,
     setIsSettingsOpen,
     isSettingsOpen,
+    stats,
   } = props;
   const location = useLocation();
   const isInstancePage = location.pathname.startsWith("/instance");
   const {
     selectedHeaderStyle,
+    enableLiquidGlass,
     enableTitle,
     titleText,
     enableLogo,
@@ -308,91 +344,136 @@ export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
     }
   }, [titleText]);
 
+  const totalCount = stats?.totalCount ?? 0;
+  const onlineCount = stats?.onlineCount ?? 0;
+  const fleetHealthy = totalCount > 0 && onlineCount === totalCount;
+
+  const innerContent = (
+    <div
+      className={cn(
+        "flex items-center justify-between gap-2 w-full",
+        enableLiquidGlass && selectedHeaderStyle === "levitation"
+          ? "px-4 py-1.5 sm:px-5"
+          : "w-(--main-width) max-w-screen-2xl py-2"
+      )}
+    >
+      <div className="flex items-center gap-2.5 min-w-0">
+        {!isPrivate && totalCount > 0 && (
+          <StatusDot
+            tone={fleetHealthy ? "ok" : "warn"}
+            pulse={fleetHealthy}
+            size="sm"
+          />
+        )}
+        <Link
+          to="/"
+          className="flex items-center gap-2 text-lg sm:text-xl font-bold tracking-tight min-w-0 truncate"
+        >
+          {enableLogo && logoUrl && (
+            <img src={logoUrl} alt="logo" className="h-7 w-auto shrink-0" />
+          )}
+          {enableTitle && <span className="truncate">{titleText}</span>}
+        </Link>
+      </div>
+
+      {!isInstancePage && isShowStatsInHeader && !isMobile && !isPrivate && (
+        <div className="flex-1 flex justify-center min-w-0">
+          <StatsBar {...(props as Required<StatsBarProps>)} />
+        </div>
+      )}
+
+      <div className="flex items-center gap-1.5 shrink-0">
+        {isMobile ? (
+          <>
+            {!isInstancePage && !isPrivate && (
+              <SearchBar
+                isMobile
+                searchTerm={searchTerm!}
+                setSearchTerm={setSearchTerm!}
+              />
+            )}
+            <DisplaySettings />
+            <DropdownMenu modal={false}>
+              <DropdownMenuTrigger asChild>
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="relative group size-8.5 rounded-full"
+                >
+                  <Menu className="size-4 transition-transform duration-300 group-data-[state=open]:rotate-180" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                {!isInstancePage && !isPrivate && <ViewModeSwitcher isMobile />}
+                <ThemeSwitcher isMobile />
+                <AdminButton isMobile />
+              </DropdownMenuContent>
+            </DropdownMenu>
+          </>
+        ) : (
+          <>
+            {!isInstancePage && !isPrivate && (
+              <>
+                <SearchBar
+                  searchTerm={searchTerm!}
+                  setSearchTerm={setSearchTerm!}
+                />
+                <ViewModeSwitcher />
+              </>
+            )}
+            <ThemeSwitcher />
+            <DisplaySettings />
+            <AdminButton />
+          </>
+        )}
+
+        {isShowConfigEditButtonInLogined &&
+          (siteStatus === "authenticated" ||
+            siteStatus === "private-authenticated") && (
+            <EditButton
+              onClick={() => setIsSettingsOpen && setIsSettingsOpen(true)}
+            />
+          )}
+      </div>
+    </div>
+  );
+
+  if (enableLiquidGlass && selectedHeaderStyle === "levitation") {
+    return (
+      <header
+        ref={ref}
+        className="fixed top-0 left-0 right-0 z-20 flex justify-center pt-3 px-2 pointer-events-none"
+        style={{
+          right: isSettingsOpen && !isMobile ? "var(--setting-width)" : "0",
+        }}
+      >
+        <Glass
+          shape="capsule"
+          refract
+          className="glass-bar tg-bar-enter pointer-events-auto w-(--main-width) max-w-screen-2xl min-h-12 flex items-center"
+        >
+          {innerContent}
+        </Glass>
+      </header>
+    );
+  }
+
   return (
     <header
       ref={ref}
       className={cn(
         selectedHeaderStyle === "levitation" ? "fixed" : "sticky",
-        "top-0 left-0 right-0 flex z-10"
+        "top-0 left-0 right-0 flex z-20"
       )}
       style={{
         right: isSettingsOpen && !isMobile ? "var(--setting-width)" : "0",
-      }}>
-      <Card className="rounded-none w-full flex items-center justify-center">
-        <div className="w-(--main-width) max-w-screen-2xl py-2 flex items-center justify-between">
-          <div className="flex items-center theme-text-shadow text-accent-foreground">
-            <a href="/" className="flex items-center gap-2 text-2xl font-bold">
-              {enableLogo && logoUrl && (
-                <img src={logoUrl} alt="logo" className="h-8" />
-              )}
-              {enableTitle && <span>{titleText}</span>}
-            </a>
-          </div>
-
-          {!isInstancePage &&
-            isShowStatsInHeader &&
-            !isMobile &&
-            !isPrivate && (
-              <div className="flex-1 flex justify-center">
-                <StatsBar {...(props as Required<StatsBarProps>)} />
-              </div>
-            )}
-
-          <div className="flex items-center space-x-2">
-            {isMobile ? (
-              <>
-                {!isInstancePage && (
-                  <SearchBar
-                    isMobile
-                    searchTerm={searchTerm!}
-                    setSearchTerm={setSearchTerm!}
-                  />
-                )}
-                <DropdownMenu modal={false}>
-                  <DropdownMenuTrigger asChild>
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="relative group">
-                      <Menu className="size-5 text-primary transition-transform duration-300 group-data-[state=open]:rotate-180" />
-                      <span className="absolute top-0 right-0 w-1.5 h-1.5 rounded-full bg-(--accent-indicator) transform -translate-x-1/2 scale-0 transition-transform duration-300 group-data-[state=open]:scale-100"></span>
-                    </Button>
-                  </DropdownMenuTrigger>
-                  <DropdownMenuContent
-                    align="end"
-                    className="purcarte-blur mt-[.5rem] border-(--accent-4)/50 rounded-xl">
-                    {!isInstancePage && <ViewModeSwitcher isMobile />}
-                    <ThemeSwitcher isMobile />
-                    <AdminButton isMobile />
-                  </DropdownMenuContent>
-                </DropdownMenu>
-              </>
-            ) : (
-              <>
-                {!isInstancePage && (
-                  <>
-                    <SearchBar
-                      searchTerm={searchTerm!}
-                      setSearchTerm={setSearchTerm!}
-                    />
-                    <ViewModeSwitcher />
-                  </>
-                )}
-                <ThemeSwitcher />
-                <AdminButton />
-              </>
-            )}
-
-            {isShowConfigEditButtonInLogined &&
-              (siteStatus === "authenticated" ||
-                siteStatus === "private-authenticated") && (
-                <EditButton
-                  onClick={() => setIsSettingsOpen && setIsSettingsOpen(true)}
-                />
-              )}
-          </div>
-        </div>
+      }}
+    >
+      <Card className="rounded-none! w-full flex items-center justify-center">
+        {innerContent}
       </Card>
     </header>
   );
 });
+
+Header.displayName = "Header";

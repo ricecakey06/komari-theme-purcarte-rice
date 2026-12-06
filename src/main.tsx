@@ -25,10 +25,22 @@ import SettingsPanel from "./components/settings/SettingsPanel";
 import { useIsMobile } from "./hooks/useMobile";
 import type { SiteStatus } from "./config/default";
 import { Toaster } from "@/components/ui/sonner";
+import { initGlassAppearance, motionEnabled } from "@/glass/tier";
+import { Hitokoto } from "@/features/hitokoto/Hitokoto";
+import { AmbientDock } from "@/features/shell/AmbientDock";
+import {
+  registerScrollToTop,
+  setScrollOffset,
+  setUiHidden,
+  useBackgroundControl,
+} from "@/features/background/control";
+
 const HomePage = lazy(() => import("@/pages/Home"));
 const InstancePage = lazy(() => import("@/pages/instance"));
 const NotFoundPage = lazy(() => import("@/pages/NotFound"));
 const PrivatePage = lazy(() => import("@/pages/Private"));
+
+initGlassAppearance();
 
 const homeScrollState = {
   position: 0,
@@ -61,13 +73,20 @@ const AppRoutes = ({
     setSelectedGroup,
     handleSort,
   } = useNodeListCommons(searchTerm);
-  const { statusCardsVisibility, setStatusCardsVisibility } = useTheme();
+  const {
+    statusCardsVisibility,
+    setStatusCardsVisibility,
+    statsBarStyle,
+    setStatsBarStyle,
+  } = useTheme();
   const { enableGroupedBar, selectedHeaderStyle, selectedFooterStyle } =
     useAppConfig();
 
   const statsBarProps: StatsBarProps = {
     displayOptions: statusCardsVisibility,
     setDisplayOptions: setStatusCardsVisibility,
+    statsBarStyle,
+    setStatsBarStyle,
     stats,
     loading,
     enableGroupedBar,
@@ -82,28 +101,65 @@ const AppRoutes = ({
 
   const handleHomeScroll = () => {
     if (location.pathname === "/" && homeViewportRef.current) {
-      homeScrollState.position = homeViewportRef.current.scrollTop;
+      const top = homeViewportRef.current.scrollTop;
+      homeScrollState.position = top;
+      setScrollOffset(top);
+    }
+  };
+
+  const handleInstanceScroll = () => {
+    if (
+      location.pathname.startsWith("/instance") &&
+      instanceViewportRef.current
+    ) {
+      setScrollOffset(instanceViewportRef.current.scrollTop);
     }
   };
 
   useEffect(() => {
+    setUiHidden(false);
     if (location.pathname === "/") {
+      registerScrollToTop(() => {
+        homeViewportRef.current?.scrollTo({
+          top: 0,
+          behavior: motionEnabled() ? "smooth" : "auto",
+        });
+      });
       const timer = setTimeout(() => {
         if (homeViewportRef.current) {
           homeViewportRef.current.scrollTop = homeScrollState.position;
+          setScrollOffset(homeScrollState.position);
         }
       }, 100);
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        registerScrollToTop(null);
+      };
     }
+
+    if (location.pathname.startsWith("/instance")) {
+      registerScrollToTop(() => {
+        instanceViewportRef.current?.scrollTo({
+          top: 0,
+          behavior: motionEnabled() ? "smooth" : "auto",
+        });
+      });
+      const frame = requestAnimationFrame(() => {
+        instanceViewportRef.current?.scrollTo({ top: 0 });
+        setScrollOffset(0);
+      });
+      return () => {
+        cancelAnimationFrame(frame);
+        registerScrollToTop(null);
+      };
+    }
+
+    setScrollOffset(0);
+    registerScrollToTop(null);
   }, [location.pathname]);
 
-  useEffect(() => {
-    if (!location.pathname.startsWith("/instance")) return;
-    const frame = requestAnimationFrame(() => {
-      instanceViewportRef.current?.scrollTo({ top: 0 });
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [location.pathname]);
+  const topPad = selectedHeaderStyle === "levitation" ? headerHeight : 0;
+  const bottomPad = selectedFooterStyle === "levitation" ? footerHeight : 0;
 
   return (
     <>
@@ -124,20 +180,16 @@ const AppRoutes = ({
                 <ScrollArea
                   className="h-full"
                   viewportRef={homeViewportRef}
-                  viewportProps={{ onScroll: handleHomeScroll }}>
-                  <div className="flex flex-col min-h-screen">
+                  viewportProps={{ onScroll: handleHomeScroll }}
+                >
+                  <div className="flex flex-col min-h-full">
                     <main
                       className="w-(--main-width) max-w-screen-2xl mx-auto h-full flex-grow"
                       style={{
-                        paddingTop:
-                          selectedHeaderStyle === "levitation"
-                            ? headerHeight
-                            : 0,
-                        paddingBottom:
-                          selectedFooterStyle === "levitation"
-                            ? footerHeight
-                            : 0,
-                      }}>
+                        paddingTop: topPad,
+                        paddingBottom: bottomPad,
+                      }}
+                    >
                       <HomePage
                         searchTerm={searchTerm}
                         setSearchTerm={setSearchTerm}
@@ -149,8 +201,10 @@ const AppRoutes = ({
                         handleSort={handleSort}
                       />
                     </main>
-                    {selectedFooterStyle === "followContent" && (
+                    {selectedFooterStyle === "followContent" ? (
                       <Footer isSettingsOpen={isSettingsOpen} ref={null} />
+                    ) : (
+                      <Hitokoto />
                     )}
                   </div>
                 </ScrollArea>
@@ -161,24 +215,23 @@ const AppRoutes = ({
               element={
                 <ScrollArea
                   className="h-full"
-                  viewportRef={instanceViewportRef}>
-                  <div className="flex flex-col min-h-screen">
+                  viewportRef={instanceViewportRef}
+                  viewportProps={{ onScroll: handleInstanceScroll }}
+                >
+                  <div className="flex flex-col min-h-full">
                     <main
                       className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1"
                       style={{
-                        paddingTop:
-                          selectedHeaderStyle === "levitation"
-                            ? headerHeight
-                            : 0,
-                        paddingBottom:
-                          selectedFooterStyle === "levitation"
-                            ? footerHeight
-                            : 0,
-                      }}>
+                        paddingTop: topPad,
+                        paddingBottom: bottomPad,
+                      }}
+                    >
                       <InstancePage />
                     </main>
-                    {selectedFooterStyle === "followContent" && (
+                    {selectedFooterStyle === "followContent" ? (
                       <Footer isSettingsOpen={isSettingsOpen} ref={null} />
+                    ) : (
+                      <Hitokoto />
                     )}
                   </div>
                 </ScrollArea>
@@ -187,10 +240,17 @@ const AppRoutes = ({
             <Route
               path="*"
               element={
-                <div className="flex flex-col min-h-screen">
-                  <main className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1">
+                <div className="flex flex-col min-h-full overflow-y-auto">
+                  <main
+                    className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1"
+                    style={{
+                      paddingTop: topPad,
+                      paddingBottom: bottomPad,
+                    }}
+                  >
                     <NotFoundPage />
                   </main>
+                  <Hitokoto />
                   {selectedFooterStyle === "followContent" && (
                     <Footer isSettingsOpen={isSettingsOpen} ref={null} />
                   )}
@@ -207,6 +267,7 @@ const AppRoutes = ({
 export const AppContent = () => {
   const { siteStatus, mainWidth, selectedFooterStyle } = useAppConfig();
   const { appearance, color } = useTheme();
+  const { uiHidden, scrollTop } = useBackgroundControl();
   const [searchTerm, setSearchTerm] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const isMobile = useIsMobile();
@@ -224,6 +285,7 @@ export const AppContent = () => {
     });
 
     resizeObserver.observe(header);
+    setHeaderHeight(header.offsetHeight);
 
     return () => {
       resizeObserver.disconnect();
@@ -239,6 +301,7 @@ export const AppContent = () => {
     });
 
     resizeObserver.observe(footer);
+    setFooterHeight(footer.offsetHeight);
 
     return () => {
       resizeObserver.disconnect();
@@ -259,34 +322,55 @@ export const AppContent = () => {
     }
   }, [isSettingsOpen, isMobile, mainWidth]);
 
+  useEffect(() => {
+    if (!uiHidden) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setUiHidden(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [uiHidden]);
+
   return (
     <Theme
       appearance={appearance}
       accentColor={color}
       scaling="110%"
-      style={{ backgroundColor: "transparent" }}>
+      style={{ backgroundColor: "transparent" }}
+    >
       <Toaster />
       <DynamicContent>
         <div
-          className={`grid h-dvh transition-all duration-300 ${
+          className="scroll-edge"
+          data-scrolled={scrollTop > 16 && !uiHidden ? "" : undefined}
+          aria-hidden="true"
+        />
+        <div
+          className={`ui-shell grid h-dvh transition-[grid-template-columns] duration-300 ${
             isSettingsOpen && !isMobile
               ? "grid-cols-[1fr_auto]"
               : "grid-cols-[1fr]"
-          } overflow-hidden`}>
+          } overflow-hidden`}
+          data-hidden={uiHidden ? "" : undefined}
+          inert={uiHidden}
+        >
           <div className="flex flex-col text-sm flex-1 overflow-hidden">
             {siteStatus === "private-unauthenticated" ? (
               <>
                 <Header
                   isPrivate={true}
                   setIsSettingsOpen={setIsSettingsOpen}
+                  isSettingsOpen={isSettingsOpen}
                 />
                 <Suspense fallback={<Loading />}>
-                  <div className="flex flex-col min-h-screen">
+                  <div className="flex flex-col min-h-full overflow-y-auto">
                     <main className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1">
                       <PrivatePage />
                     </main>
-                    {selectedFooterStyle === "followContent" && (
+                    {selectedFooterStyle === "followContent" ? (
                       <Footer isSettingsOpen={isSettingsOpen} ref={null} />
+                    ) : (
+                      <Hitokoto />
                     )}
                   </div>
                 </Suspense>
@@ -312,6 +396,14 @@ export const AppContent = () => {
             onClose={() => setIsSettingsOpen(false)}
           />
         </div>
+        {uiHidden && (
+          <div
+            className="bg-stage-dismiss"
+            onClick={() => setUiHidden(false)}
+            aria-hidden="true"
+          />
+        )}
+        <AmbientDock isSettingsOpen={isSettingsOpen} />
       </DynamicContent>
     </Theme>
   );

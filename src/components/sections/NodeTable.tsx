@@ -20,6 +20,7 @@ import { useAppConfig } from "@/config";
 import { useLocale } from "@/config/hooks";
 import { Card } from "../ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { StatusDot } from "@/viz/StatusDot";
 
 interface NodeTableProps {
   nodes: NodeData[];
@@ -105,25 +106,37 @@ const NodeTableRow = ({
     daysLeftText,
   } = useNodeCommons(node);
   const gridCols = enableSwap ? "grid-cols-9" : "grid-cols-8";
-  const { pingChartTimeInPreview, enableInstanceDetail, enablePingChart } =
-    useAppConfig();
+  const {
+    pingChartTimeInPreview,
+    enableInstanceDetail,
+    enablePingChart,
+    enableLiquidGlass,
+  } = useAppConfig();
   const { t } = useLocale();
 
   return (
     <Card
+      data-stale={!isOnline ? "" : undefined}
       className={
-        !isOnline
-          ? "striped-bg-red-translucent-diagonal ring-2 ring-red-500/50"
-          : ""
-      }>
+        !isOnline && !enableLiquidGlass
+          ? "num striped-bg-red-translucent-diagonal ring-2 ring-red-500/50"
+          : "num"
+      }
+    >
       <div
         onClick={() => setIsOpen(!isOpen)}
-        className={`grid ${gridCols} text-center gap-4 p-2 text-nowrap items-center text-primary transition-colors duration-200 cursor-pointer`}>
-        <div className="col-span-2 flex items-center text-left">
+        className={`grid ${gridCols} text-center gap-4 p-2 text-nowrap items-center text-primary transition-colors duration-200 cursor-pointer`}
+      >
+        <div className="col-span-2 flex items-center text-left gap-1.5">
           <ChevronRight
             className={`transition-transform size-5 duration-300 flex-shrink-0 ${
               isOpen ? "rotate-90" : ""
             }`}
+          />
+          <StatusDot
+            tone={isOnline ? "ok" : "idle"}
+            pulse={isOnline}
+            size="sm"
           />
           <Flag flag={node.region} />
           <div className="ml-2 w-[85%] space-y-1">
@@ -162,7 +175,7 @@ const NodeTableRow = ({
           </div>
         </div>
         <div className="col-span-1 flex items-center text-left">
-          <CpuIcon className="inline-block size-5 flex-shrink-0 text-blue-600" />
+          <CpuIcon className="inline-block size-4 flex-shrink-0 opacity-70" />
           <div className="ml-1 w-full items-center justify-center">
             <div>
               {node.cpu_cores} {t("node.cores")}
@@ -184,7 +197,7 @@ const NodeTableRow = ({
           </div>
         </div>
         <div className="col-span-1 flex items-center text-left">
-          <MemoryStickIcon className="inline-block size-5 flex-shrink-0 text-green-600" />
+          <MemoryStickIcon className="inline-block size-4 flex-shrink-0 opacity-70" />
           <div className="ml-1 w-full items-center justify-center">
             <div>{formatBytes(node.mem_total)}</div>
             {enableListItemProgressBar ? (
@@ -205,7 +218,7 @@ const NodeTableRow = ({
         </div>
         {enableSwap && (
           <div className="col-span-1 flex items-center text-left">
-            <MemoryStickIcon className="inline-block size-5 flex-shrink-0 text-purple-600" />
+            <MemoryStickIcon className="inline-block size-4 flex-shrink-0 opacity-70" />
             {node.swap_total > 0 ? (
               <div className="ml-1 w-full items-center justify-center">
                 <div>{formatBytes(node.swap_total)}</div>
@@ -234,7 +247,7 @@ const NodeTableRow = ({
           </div>
         )}
         <div className="col-span-1 flex items-center text-left">
-          <HardDriveIcon className="inline-block size-5 flex-shrink-0 text-red-600" />
+          <HardDriveIcon className="inline-block size-4 flex-shrink-0 opacity-70" />
           <div className="ml-1 w-full items-center justify-center">
             <div>{formatBytes(node.disk_total)}</div>
             {enableListItemProgressBar ? (

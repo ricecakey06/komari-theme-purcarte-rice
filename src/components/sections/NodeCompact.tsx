@@ -16,7 +16,9 @@ import { Tag } from "../ui/tag";
 import { DaysLeftBar } from "../ui/days-left-bar";
 import { useNodeCommons } from "@/hooks/useNodeCommons";
 import { useLocale } from "@/config/hooks";
+import { useAppConfig } from "@/config";
 import { NodeDisplayContainer } from "./NodeDisplay";
+import { StatusDot } from "@/viz/StatusDot";
 
 interface NodeCompactContainerProps {
   nodes: NodeData[];
@@ -56,59 +58,79 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
     daysLeftText,
   } = useNodeCommons(node);
   const { t } = useLocale();
+  const { enableLiquidGlass } = useAppConfig();
 
   return (
     <Card
-      className={`flex flex-col mx-auto w-full max-w-sm ${
-        isOnline
-          ? ""
-          : "striped-bg-red-translucent-diagonal ring-2 ring-red-500/50"
-      }`}>
-      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1">
+      data-interactive=""
+      data-stale={!isOnline ? "" : undefined}
+      className={`num flex flex-col mx-auto w-full max-w-sm ${
+        !isOnline && !enableLiquidGlass
+          ? "striped-bg-red-translucent-diagonal ring-2 ring-red-500/50"
+          : ""
+      }`}
+    >
+      <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-1.5">
         <Link
           to={`/instance/${node.uuid}`}
-          className="hover:underline hover:text-(--accent-11)">
-          <div className="flex items-center gap-2">
-            <Flag flag={node.region} size={"4"}></Flag>
+          className="hover:underline min-w-0"
+        >
+          <div className="flex items-center gap-2 min-w-0">
+            <StatusDot
+              tone={isOnline ? "ok" : "idle"}
+              pulse={isOnline}
+              size="sm"
+            />
+            <Flag flag={node.region} size={"4"} />
             <img
               src={getOSImage(node.os)}
               alt={node.os}
-              className="size-4 object-contain"
+              className="size-4 object-contain shrink-0"
               loading="lazy"
             />
-            <CardTitle className="text-sm font-bold">{node.name}</CardTitle>
+            <CardTitle className="text-sm font-semibold truncate">
+              {node.name}
+            </CardTitle>
           </div>
         </Link>
-        <button onClick={onShowDetails}>
-          <Info className="size-4" />
+        <button
+          type="button"
+          className="tg-btn shrink-0"
+          data-size="small"
+          data-icon=""
+          aria-label={t("node.details", { name: node.name })}
+          onClick={onShowDetails}
+        >
+          <Info className="size-3.5" aria-hidden="true" />
         </button>
       </CardHeader>
-      <CardContent className="flex-grow space-y-1 text-xs flex-shrink-0">
-        <div className="flex flex-wrap gap-1">
-          <Tag tags={tagList} />
-        </div>
-        <div className="border-t border-(--accent-4)/50 my-1"></div>
-        <div className="flex items-center justify-between">
+      <CardContent className="flex-grow space-y-2 text-xs flex-shrink-0">
+        {tagList.length > 0 && (
+          <div className="flex flex-wrap gap-1">
+            <Tag tags={tagList} />
+          </div>
+        )}
+        <div className="tg-well flex items-center justify-between px-3 py-1.5">
           <div className="flex items-center gap-1">
-            <CpuIcon className="size-4 text-blue-600" />
+            <CpuIcon className="size-3.5 opacity-65" />
             <span>{cpuUsage.toFixed(0)}%</span>
           </div>
           <div className="flex items-center gap-1">
-            <MemoryStickIcon className="size-4 text-green-600" />
+            <MemoryStickIcon className="size-3.5 opacity-65" />
             <span>{memUsage.toFixed(0)}%</span>
           </div>
           <div className="flex items-center gap-1">
-            <HardDriveIcon className="size-4 text-red-600" />
+            <HardDriveIcon className="size-3.5 opacity-65" />
             <span>{diskUsage.toFixed(0)}%</span>
           </div>
           <div className="flex items-center gap-1">
-            <ZapIcon className="size-4 text-yellow-600" />
+            <ZapIcon className="size-3.5 opacity-65" />
             <span>{load}</span>
           </div>
         </div>
-        <div className="flex grid grid-cols-2">
-          <div className="flex items-center col-span-1">
-            <GaugeIcon className="size-5 text-(--accent-11) mr-2" />
+        <div className="grid grid-cols-2 gap-2 pt-0.5">
+          <div className="flex items-center gap-2">
+            <GaugeIcon className="size-4 opacity-65 shrink-0" />
             <div>
               <div>
                 {t("node.uploadPrefix")}{" "}
@@ -124,8 +146,8 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
               </div>
             </div>
           </div>
-          <div className="flex items-center col-span-1">
-            <ArrowUpDownIcon className="size-5 text-(--accent-11) mr-2" />
+          <div className="flex items-center gap-2">
+            <ArrowUpDownIcon className="size-4 opacity-65 shrink-0" />
             <div>
               <div>
                 {t("node.uploadPrefix")}{" "}
@@ -142,8 +164,8 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
             </div>
           </div>
         </div>
-        <div className="flex grid grid-cols-2 items-center">
-          <span className="col-span-1 pr-2">
+        <div className="tg-divider pt-2 flex items-center justify-between gap-2">
+          <div className="min-w-0 flex-1">
             {daysLeftStatus !== "none" ? (
               <DaysLeftBar
                 label={
@@ -156,20 +178,19 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
                 text={daysLeftText}
               />
             ) : (
-              <>
-                <span className="mr-1">{t("node.expiredAt")}</span>
-                <span>{expired_at}</span>
-              </>
+              <span className="opacity-70">
+                {t("node.expiredAt")} {expired_at}
+              </span>
             )}
-          </span>
-          <span className="col-span-1">
+          </div>
+          <span className="shrink-0 opacity-75">
             {isOnline && stats ? (
               <>
                 <span className="mr-1">{t("node.uptime")}</span>
                 <span>{formatUptime(stats.uptime)}</span>
               </>
             ) : (
-              t("node.offline")
+              <span className="tg-tag">{t("node.offline")}</span>
             )}
           </span>
         </div>

@@ -14,14 +14,14 @@ const Toaster = ({ ...props }: ToasterProps) => {
       className="toaster group"
       position="top-center"
       toastOptions={{
+        unstyled: true,
         classNames: {
           toast:
-            "group toast purcarte-blur theme-card-style !text-foreground !text-sm",
-          description: "text-secondary-foreground",
-          actionButton:
-            "theme-button !text-primary !text-sm inset-shadow-xs inset-shadow-(color:--accent-a4)",
-          cancelButton:
-            "theme-button-ghost !text-secondary-foreground !text-sm inset-shadow-xs inset-shadow-(color:--accent-a4)",
+            "glass tg-toast flex items-center gap-2.5 px-4 py-2.5 text-sm shadow-lg",
+          title: "font-medium",
+          description: "text-xs opacity-75",
+          actionButton: "tg-btn ml-2 text-xs px-3 min-h-7",
+          cancelButton: "tg-btn ml-2 text-xs px-3 min-h-7",
         },
       }}
       {...props}

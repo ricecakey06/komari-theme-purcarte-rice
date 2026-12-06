@@ -15,8 +15,12 @@ interface InfoItemProps {
 
 const InfoItem = ({ label, value, className }: InfoItemProps) => (
   <div className={className}>
-    <p className="text-secondary-foreground">{label}</p>
-    {typeof value === "string" ? <p>{value}</p> : value}
+    <p className="text-xs opacity-65 mb-0.5">{label}</p>
+    {typeof value === "string" ? (
+      <p className="num text-sm font-medium">{value}</p>
+    ) : (
+      value
+    )}
   </div>
 );
 
@@ -57,9 +61,9 @@ const Instance = memo(({ node }: InstanceProps) => {
   return (
     <Card className="h-full">
       <CardHeader className="pb-2">
-        <CardTitle>{t("instancePage.title")}</CardTitle>
+        <CardTitle className="text-base">{t("instancePage.title")}</CardTitle>
       </CardHeader>
-      <CardContent className="grid grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-3">
+      <CardContent className="grid grid-cols-2 @md:grid-cols-3 @lg:grid-cols-4 gap-3.5">
         <InfoItem
           className="@md:col-span-2"
           label={t("instancePage.cpu")}
@@ -109,18 +113,18 @@ const Instance = memo(({ node }: InstanceProps) => {
         <InfoItem
           label={t("instancePage.totalTraffic")}
           value={
-            <div className="flex items-center gap-2">
+            <div className="num flex items-center gap-2.5 text-sm">
               {node.traffic_limit !== 0 && isOnline && stats && (
                 <CircleProgress
                   value={trafficPercentage}
                   maxValue={100}
-                  size={32}
-                  strokeWidth={4}
+                  size={34}
+                  strokeWidth={3.5}
                   showPercentage={true}
                 />
               )}
               <div>
-                <p>
+                <p className="font-medium">
                   {stats && isOnline
                     ? `${t("node.uploadPrefix")} ${formatBytes(
                         stats.net_total_up
@@ -129,7 +133,7 @@ const Instance = memo(({ node }: InstanceProps) => {
                       )}`
                     : t("node.notAvailable")}
                 </p>
-                <p>
+                <p className="text-xs opacity-65">
                   {formatTrafficLimit(
                     node.traffic_limit,
                     node.traffic_limit_type

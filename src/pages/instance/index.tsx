@@ -3,9 +3,9 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useNodeData } from "@/contexts/NodeDataContext";
 import { useLiveData } from "@/contexts/LiveDataContext";
 import type { NodeData } from "@/types/node";
-import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import Instance from "./Instance";
+import { LiveGauges } from "./LiveGauges";
 const LoadCharts = lazy(() => import("./LoadCharts"));
 const PingChart = lazy(() => import("./PingChart"));
 import Loading from "@/components/loading";
@@ -14,13 +14,14 @@ import { useAppConfig } from "@/config";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useLocale } from "@/config/hooks";
 import { Card } from "@/components/ui/card";
+import { Glass } from "@/glass/Glass";
+import { StatusDot } from "@/viz/StatusDot";
 
 const InstancePage = () => {
   const { uuid } = useParams<{ uuid: string }>();
   const navigate = useNavigate();
   const { nodes: staticNodes, loading: nodesLoading } = useNodeData();
   const { liveData } = useLiveData();
-  useNodeData();
   const [staticNode, setStaticNode] = useState<NodeData | null>(null);
   const [isReady, setIsReady] = useState(false);
   const [chartType, setChartType] = useState<"load" | "ping">("load");
@@ -31,15 +32,19 @@ const InstancePage = () => {
     "idle" | "fading-out" | "fading-in"
   >("fading-in");
   const [loadHours, setLoadHours] = useState<number>(0);
-  const [pingHours, setPingHours] = useState<number>(1); // 默认1小时
-  const { enableInstanceDetail, enablePingChart, publicSettings } =
-    useAppConfig();
+  const [pingHours, setPingHours] = useState<number>(1);
+  const {
+    enableInstanceDetail,
+    enablePingChart,
+    enableDetailGauges,
+    publicSettings,
+  } = useAppConfig();
   const isMobile = useIsMobile();
   const { t } = useLocale();
 
-  const maxRecordPreserveTime = publicSettings?.record_preserve_time || 0; // 默认0表示关闭
+  const maxRecordPreserveTime = publicSettings?.record_preserve_time || 0;
   const maxPingRecordPreserveTime =
-    publicSettings?.ping_record_preserve_time || 24; // 默认1天
+    publicSettings?.ping_record_preserve_time || 24;
 
   const timeRanges = useMemo(() => {
     return [
@@ -122,7 +127,7 @@ const InstancePage = () => {
       return;
     }
 
-    const timer = setTimeout(() => setIsReady(true), 300);
+    const timer = setTimeout(() => setIsReady(true), 200);
 
     return () => clearTimeout(timer);
   }, [node, nodesLoading]);
@@ -180,90 +185,125 @@ const InstancePage = () => {
   }
 
   return (
-    <div className="text-card-foreground space-y-4 my-4 fade-in @container">
-      <Card className="flex items-center justify-between p-4 mb-4 text-primary">
-        <div className="flex items-center gap-2 min-w-0">
-          <Button
-            className="flex-shrink-0"
-            variant="outline"
-            size="icon"
-            onClick={() => navigate(-1)}>
-            <ArrowLeft />
-          </Button>
+    <div className="tg-stage space-y-4 my-4 @container">
+      <Card className="flex items-center justify-between gap-3 px-4 py-3.5 sm:px-5">
+        <div className="flex items-center gap-3 min-w-0">
+          <button
+            type="button"
+            className="tg-btn flex-shrink-0"
+            data-icon=""
+            aria-label="返回"
+            onClick={() => navigate(-1)}
+          >
+            <ArrowLeft size={16} aria-hidden="true" />
+          </button>
           <div className="flex items-center gap-2 min-w-0">
-            <Flag flag={node.region}></Flag>
-            <span className="text-xl md:text-2xl font-bold">{node.name}</span>
+            <Flag flag={node.region} />
+            <span className="text-lg md:text-2xl font-semibold tracking-tight truncate">
+              {node.name}
+            </span>
           </div>
-          <span className="text-sm text-secondary-foreground flex-shrink-0">
+          <span className="status-badge flex-shrink-0">
+            <StatusDot
+              tone={isOnline ? "ok" : "idle"}
+              pulse={isOnline}
+              size="sm"
+            />
             {isOnline ? t("node.online") : t("node.offline")}
           </span>
         </div>
       </Card>
 
+      {enableDetailGauges && (
+        <LiveGauges node={node} stats={stats} isOnline={isOnline} />
+      )}
+
       {enableInstanceDetail && node && <Instance node={node} />}
 
-      <div className="flex flex-col items-center w-full space-y-4">
-        <Card className="p-2">
-          <div className="flex justify-center space-x-2">
-            <Button
-              variant={chartType === "load" ? "default" : "ghost"}
-              size="sm"
-              onClick={() => handleChartTypeChange("load")}>
+      <div className="flex flex-col items-center w-full space-y-3">
+        <Glass shape="capsule" refract className="p-1.5">
+          <div className="flex justify-center gap-1.5">
+            <button
+              type="button"
+              className="tg-btn"
+              data-size="small"
+              data-variant={chartType === "load" ? undefined : "ghost"}
+              aria-pressed={chartType === "load"}
+              onClick={() => handleChartTypeChange("load")}
+            >
               {t("instancePage.optionLoad")}
-            </Button>
+            </button>
             {enablePingChart && (
-              <Button
-                variant={chartType === "ping" ? "default" : "ghost"}
-                size="sm"
-                onClick={() => handleChartTypeChange("ping")}>
+              <button
+                type="button"
+                className="tg-btn"
+                data-size="small"
+                data-variant={chartType === "ping" ? undefined : "ghost"}
+                aria-pressed={chartType === "ping"}
+                onClick={() => handleChartTypeChange("ping")}
+              >
                 {t("instancePage.optionPing")}
-              </Button>
+              </button>
             )}
           </div>
-        </Card>
-        <Card className={`justify-center p-2 ${isMobile ? "w-full" : ""}`}>
+        </Glass>
+
+        <Glass
+          shape="capsule"
+          refract
+          className={`p-1.5 ${isMobile ? "w-full" : ""}`}
+        >
           {chartType === "load" ? (
-            <div className="flex space-x-2 overflow-x-auto whitespace-nowrap">
+            <div className="flex gap-1.5 overflow-x-auto whitespace-nowrap">
               {loadTimeRanges.map((range) => (
-                <Button
+                <button
                   key={range.label}
-                  variant={loadHours === range.hours ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setLoadHours(range.hours)}>
+                  type="button"
+                  className="tg-btn"
+                  data-size="small"
+                  data-variant={loadHours === range.hours ? undefined : "ghost"}
+                  aria-pressed={loadHours === range.hours}
+                  onClick={() => setLoadHours(range.hours)}
+                >
                   {range.label}
-                </Button>
+                </button>
               ))}
             </div>
           ) : (
-            <div className="flex space-x-2 overflow-x-auto whitespace-nowrap">
+            <div className="flex gap-1.5 overflow-x-auto whitespace-nowrap">
               {pingTimeRanges.map((range) => (
-                <Button
+                <button
                   key={range.label}
-                  variant={pingHours === range.hours ? "default" : "ghost"}
-                  size="sm"
-                  onClick={() => setPingHours(range.hours)}>
+                  type="button"
+                  className="tg-btn"
+                  data-size="small"
+                  data-variant={pingHours === range.hours ? undefined : "ghost"}
+                  aria-pressed={pingHours === range.hours}
+                  onClick={() => setPingHours(range.hours)}
+                >
                   {range.label}
-                </Button>
+                </button>
               ))}
             </div>
           )}
-        </Card>
+        </Glass>
       </div>
 
       <div
+        key={displayedChartType}
         className={
           chartAnimationState === "fading-out"
-            ? "fade-out"
-            : chartAnimationState === "fading-in"
-            ? "fade-in"
-            : undefined
-        }>
+            ? "tg-stage opacity-0 transition-opacity duration-150"
+            : "tg-stage"
+        }
+      >
         <Suspense
           fallback={
             <div className="flex items-center justify-center h-96">
               <Loading text={t("chart.loading")} />
             </div>
-          }>
+          }
+        >
           {displayedChartType === "load" && staticNode ? (
             <LoadCharts
               node={staticNode}

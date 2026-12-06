@@ -1,12 +1,16 @@
 {
-  "name": "komari-theme-purcarte",
+  "name": "purcarte-rice",
   "private": true,
-  "version": "0.0.0",
+  "version": "1.0.0",
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "typecheck": "tsc -b --noEmit",
     "build": "tsc -b && vite build",
     "lint": "eslint .",
+    "test": "node --test test/*.test.ts",
+    "pack": "npm run build && node scripts/pack-theme.mjs",
     "preview": "vite preview"
   },
   "dependencies": {

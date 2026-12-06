@@ -81,13 +81,21 @@ const Flag = React.memo(({ flag, size }: FlagProps) => {
   // 构建 alt 文本和 aria-label
   altText = `地区旗帜: ${resolvedFlagFileName}`;
 
+  const sizeClass =
+    size === "3"
+      ? "w-3.5 h-3.5"
+      : size === "4"
+      ? "w-4 h-4"
+      : size === "5"
+      ? "w-5 h-5"
+      : "w-6 h-6";
+
   return (
     <Box
       as="span"
-      className={`self-center flex-shrink-0 inline-flex items-center ${
-        size ? `w-${size} h-${size}` : "w-6 h-6"
-      }`}
-      aria-label={altText}>
+      className={`self-center flex-shrink-0 inline-flex items-center overflow-hidden rounded-[3px] ${sizeClass}`}
+      aria-label={altText}
+    >
       <img
         src={imgSrc}
         alt={altText}

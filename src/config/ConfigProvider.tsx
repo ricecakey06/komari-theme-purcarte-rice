@@ -1,4 +1,4 @@
-import { type ReactNode, useEffect, useState, useMemo } from "react";
+import { type ReactNode, useEffect, useState, useMemo, useCallback } from "react";
 import type { PublicInfo } from "@/types/node.d";
 import { ConfigContext } from "./ConfigContext";
 import { DEFAULT_CONFIG, type ConfigOptions, type SiteStatus } from "./default";
@@ -7,13 +7,33 @@ import Loading from "@/components/loading";
 import { defaultTexts, otherTexts } from "./locales";
 import { mergeTexts, deepMerge } from "@/utils/localeUtils";
 
-// 配置提供者属性类型
 interface ConfigProviderProps {
   children: ReactNode;
 }
 
+function normalizeThemeSettings(
+  raw: Record<string, unknown> | null | undefined,
+  sitename?: string
+): ConfigOptions {
+  const settings = (raw ?? {}) as Partial<ConfigOptions> & {
+    backagroundAlignment?: string;
+  };
+  const backgroundAlignment =
+    settings.backgroundAlignment ??
+    settings.backagroundAlignment ??
+    DEFAULT_CONFIG.backgroundAlignment;
+
+  return {
+    ...DEFAULT_CONFIG,
+    ...settings,
+    backgroundAlignment,
+    titleText:
+      settings.titleText || sitename || DEFAULT_CONFIG.titleText,
+  };
+}
+
 /**
- * 配置提供者组件，用于将配置传递给子组件
+ * 配置提供者组件，用于将 Komari 站点配置与主题配置传递给子组件。
  */
 export function ConfigProvider({ children }: ConfigProviderProps) {
   const [publicSettings, setPublicSettings] = useState<PublicInfo | null>(null);
@@ -24,27 +44,18 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
   const [loading, setLoading] = useState(true);
   const [isLoaded, setIsLoaded] = useState(false);
 
-  const loadConfig = async () => {
+  const loadConfig = useCallback(async () => {
     try {
       const { status, publicInfo } = await apiService.checkSiteStatus();
       setSiteStatus(status);
       setPublicSettings(publicInfo);
 
-      let mergedConfig: ConfigOptions;
-      if (publicInfo) {
-        const themeSettings =
-          (publicInfo.theme_settings as ConfigOptions) || {};
-        mergedConfig = {
-          ...DEFAULT_CONFIG,
-          ...themeSettings,
-          titleText:
-            themeSettings.titleText ||
-            publicInfo.sitename ||
-            DEFAULT_CONFIG.titleText,
-        };
-      } else {
-        mergedConfig = DEFAULT_CONFIG;
-      }
+      const mergedConfig = publicInfo
+        ? normalizeThemeSettings(
+            publicInfo.theme_settings as Record<string, unknown> | null,
+            publicInfo.sitename
+          )
+        : DEFAULT_CONFIG;
       setConfig(mergedConfig);
 
       // Initialize RPC
@@ -61,7 +72,6 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
             ) {
               apiService.useRpc = true;
               getWsService().useRpc = true;
-              console.log("RPC has been enabled for API and WebSocket.");
             }
           }
         }
@@ -72,40 +82,47 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
       setSiteStatus("private-unauthenticated");
     } finally {
       setLoading(false);
-      setTimeout(() => setIsLoaded(true), 300);
+      setTimeout(() => setIsLoaded(true), 200);
     }
-  };
-
-  useEffect(() => {
-    loadConfig();
   }, []);
 
+  useEffect(() => {
+    void loadConfig();
+  }, [loadConfig]);
+
+  const activeConfig = useMemo(() => {
+    const base = config || DEFAULT_CONFIG;
+    if (!previewConfig) return base;
+    return {
+      ...base,
+      ...previewConfig,
+      titleText:
+        previewConfig.titleText !== undefined
+          ? previewConfig.titleText ||
+            publicSettings?.sitename ||
+            DEFAULT_CONFIG.titleText
+          : base.titleText,
+    };
+  }, [config, previewConfig, publicSettings?.sitename]);
+
   const texts = useMemo(() => {
-    const activeConfig = previewConfig
-      ? { ...config, ...previewConfig }
-      : config;
-    const baseTexts = activeConfig?.customTexts
+    const baseTexts = activeConfig.customTexts
       ? mergeTexts(defaultTexts, activeConfig.customTexts)
       : defaultTexts;
     return deepMerge(baseTexts, otherTexts);
-  }, [config, previewConfig]);
+  }, [activeConfig.customTexts]);
 
-  const updatePreviewConfig = (newConfig: Partial<ConfigOptions>) => {
-    setPreviewConfig(newConfig);
-  };
+  const updatePreviewConfig = useCallback(
+    (newConfig: Partial<ConfigOptions>) => {
+      setPreviewConfig(newConfig);
+    },
+    []
+  );
 
-  const reloadConfig = async () => {
+  const reloadConfig = useCallback(async () => {
     setLoading(true);
     await loadConfig();
-  };
-
-  const activeConfig = useMemo(
-    () =>
-      previewConfig
-        ? { ...(config || DEFAULT_CONFIG), ...previewConfig }
-        : config || DEFAULT_CONFIG,
-    [config, previewConfig]
-  );
+  }, [loadConfig]);
 
   if (!isLoaded || !config) {
     return (
@@ -117,14 +134,14 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
     <ConfigContext.Provider
       value={{
         ...activeConfig,
-        titleText: config?.titleText || DEFAULT_CONFIG.titleText,
         publicSettings,
         siteStatus,
         texts,
         previewConfig,
         updatePreviewConfig,
         reloadConfig,
-      }}>
+      }}
+    >
       {children}
     </ConfigContext.Provider>
   );

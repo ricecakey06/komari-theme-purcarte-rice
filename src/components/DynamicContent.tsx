@@ -1,98 +1,75 @@
-import { type ReactNode, useCallback, useMemo, useEffect } from "react";
+import { type ReactNode, useMemo, useEffect } from "react";
 import { useAppConfig } from "@/config/hooks";
-import { useIsMobile } from "@/hooks/useMobile";
 import { useTheme } from "@/hooks/useTheme";
+import { setBlurAllowed } from "@/glass/tier";
+import { Background } from "@/features/background/Background";
+import { SeasonalParticles } from "@/features/particles/SeasonalParticles";
+import { FontLoader } from "@/features/fonts/FontLoader";
+import { resolveFontPlan } from "@/features/fonts/catalog";
 
 export function DynamicContent({ children }: { children: ReactNode }) {
   const config = useAppConfig();
-  const isMobile = useIsMobile();
   const { appearance } = useTheme();
-
-  const getUrlFromConfig = useCallback(
-    (urls: string) => {
-      if (!urls) return "";
-      const urlList = urls.split("|").map((u) => u.trim());
-      if (urlList.length > 1) {
-        return appearance === "dark" ? urlList[1] : urlList[0];
-      }
-      return urlList[0];
-    },
-    [appearance]
-  );
-
-  const imageUrl = useMemo(() => {
-    if (!config) return "";
-    const { backgroundImage, backgroundImageMobile } = config;
-    return isMobile && backgroundImageMobile
-      ? getUrlFromConfig(backgroundImageMobile)
-      : getUrlFromConfig(backgroundImage);
-  }, [config, isMobile, getUrlFromConfig]);
-
-  const videoUrl = useMemo(() => {
-    if (!config || !config.enableVideoBackground) return "";
-    const { videoBackgroundUrl, videoBackgroundUrlMobile } = config;
-    return isMobile && videoBackgroundUrlMobile
-      ? getUrlFromConfig(videoBackgroundUrlMobile)
-      : getUrlFromConfig(videoBackgroundUrl);
-  }, [config, isMobile, getUrlFromConfig]);
 
   const dynamicStyles = useMemo(() => {
     if (!config) return "";
-    const { mainWidth, blurValue, blurBackgroundColor } = config;
+    const {
+      mainWidth,
+      enableBlur,
+      blurValue,
+      blurBackgroundColor,
+      fontPreset,
+      fontMirror,
+      fontCustomMirrorOrigin,
+      customGoogleFont,
+      customFontCssUrl,
+      customFontFamily,
+    } = config;
     const styles: string[] = [];
 
+    const fontPlan = resolveFontPlan({
+      preset: fontPreset,
+      mirror: fontMirror,
+      customMirrorOrigin: fontCustomMirrorOrigin,
+      customGoogleFont,
+      customFontCssUrl,
+      customFontFamily,
+    });
+
     styles.push(`--main-width: ${mainWidth}vw;`);
-    styles.push(`--body-background-url: url(${imageUrl});`);
-    styles.push(`--purcarte-blur: ${blurValue}px;`);
+    styles.push(`--purcarte-blur: ${enableBlur ? blurValue : 0}px;`);
+    styles.push(`--purcarte-font-family: ${fontPlan.fontFamily};`);
+    styles.push(`--font-sans: ${fontPlan.fontFamily};`);
 
     const colors = blurBackgroundColor.split("|").map((color) => color.trim());
     if (colors.length >= 2) {
       styles.push(`--card-light: ${colors[0]};`);
       styles.push(`--card-dark: ${colors[1]};`);
-    } else if (colors.length === 1) {
+    } else if (colors.length === 1 && colors[0]) {
       styles.push(`--card-light: ${colors[0]};`);
       styles.push(`--card-dark: ${colors[0]};`);
     }
 
-    return `:root { ${styles.join(" ")} }`;
-  }, [config, imageUrl]);
+    return `:root { ${styles.join(" ")} }
+:root .radix-themes, .radix-themes { --default-font-family: var(--purcarte-font-family); --heading-font-family: var(--purcarte-font-family); --strong-font-family: var(--purcarte-font-family); --quote-font-family: var(--purcarte-font-family); }
+html, body { font-family: var(--purcarte-font-family); }`;
+  }, [config]);
 
   useEffect(() => {
-    const imageBackground = document.getElementById("image-background");
-    const videoBackground = document.getElementById(
-      "video-background"
-    ) as HTMLVideoElement;
-    const [size, position] = config.backgroundAlignment
-      .split(",")
-      .map((s) => s.trim());
-
-    if (imageBackground) {
-      imageBackground.style.backgroundImage = `url(${imageUrl})`;
-      imageBackground.style.backgroundSize = size;
-      imageBackground.style.backgroundPosition = position;
-    }
-
-    if (videoBackground) {
-      if (config.enableVideoBackground && videoUrl) {
-        videoBackground.src = videoUrl;
-        videoBackground.style.objectFit = size;
-        videoBackground.style.objectPosition = position;
-        videoBackground.style.display = "block";
-      } else {
-        videoBackground.style.display = "none";
-      }
-    }
-  }, [
-    imageUrl,
-    videoUrl,
-    config.backgroundAlignment,
-    config.enableVideoBackground,
-  ]);
+    const root = document.documentElement;
+    root.dataset.scheme = appearance;
+    root.dataset.liquidGlass = config.enableLiquidGlass ? "on" : "off";
+    root.classList.toggle("dark", appearance === "dark");
+    setBlurAllowed(config.enableBlur && config.blurValue > 0);
+  }, [appearance, config.enableLiquidGlass, config.enableBlur, config.blurValue]);
 
   return (
     <>
       <style>{dynamicStyles}</style>
-      <div className="fade-in">{children}</div>
+      <FontLoader />
+      <Background />
+      <SeasonalParticles />
+      {children}
     </>
   );
 }

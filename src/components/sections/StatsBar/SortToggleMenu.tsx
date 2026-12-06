@@ -7,7 +7,6 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Button } from "@/components/ui/button";
 import { ArrowDown, ArrowUp, ArrowDownUp } from "lucide-react";
 import { cn } from "@/utils";
 import type { StatsBarProps } from "./types";
@@ -33,37 +32,43 @@ export const SortToggleMenu = memo(
     return (
       <DropdownMenu modal={false}>
         <DropdownMenuTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="h-6 w-6 shrink-0 rounded-full cursor-pointer">
-            <ArrowDownUp className="h-3 w-3" />
-          </Button>
+          <button
+            type="button"
+            className="tg-btn shrink-0"
+            data-size="small"
+            data-icon=""
+            aria-pressed={sortKey != null}
+            aria-label={t("sort.title")}
+            title={t("sort.title")}
+          >
+            <ArrowDownUp className="h-3.5 w-3.5" aria-hidden="true" />
+          </button>
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
+        <DropdownMenuContent align="end" className="min-w-[10rem]">
           <DropdownMenuLabel>{t("sort.title")}</DropdownMenuLabel>
           <DropdownMenuSeparator />
           {sortOptions.map(({ key, label }) => (
             <DropdownMenuItem
               key={key}
-              className="flex items-center justify-between cursor-pointer"
-              onSelect={() => onSort?.(key, "desc")}>
-              <span
-                className={cn(sortKey === key && "text-primary font-semibold")}>
+              className="flex items-center justify-between gap-3 cursor-pointer"
+              onSelect={() => onSort?.(key, "desc")}
+            >
+              <span className={cn(sortKey === key && "font-semibold")}>
                 {label}
               </span>
               {sortKey === key &&
                 (sortDirection === "desc" ? (
-                  <ArrowDown className="h-4 w-4" />
+                  <ArrowDown className="h-3.5 w-3.5" />
                 ) : (
-                  <ArrowUp className="h-4 w-4" />
+                  <ArrowUp className="h-3.5 w-3.5" />
                 ))}
             </DropdownMenuItem>
           ))}
           <DropdownMenuSeparator />
           <DropdownMenuItem
-            className="flex items-center justify-between cursor-pointer"
-            onSelect={() => onSort?.(null, "desc")}>
+            className="flex items-center justify-between cursor-pointer opacity-80"
+            onSelect={() => onSort?.(null, "desc")}
+          >
             {t("sort.reset")}
           </DropdownMenuItem>
         </DropdownMenuContent>

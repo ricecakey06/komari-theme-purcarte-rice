@@ -1,5 +1,4 @@
-import { Button } from "@/components/ui/button";
-import { SlidersHorizontal } from "lucide-react";
+import { Palette } from "lucide-react";
 
 interface EditButtonProps {
   onClick: () => void;
@@ -7,9 +6,16 @@ interface EditButtonProps {
 
 const EditButton = ({ onClick }: EditButtonProps) => {
   return (
-    <Button onClick={onClick} variant="ghost" size="icon">
-      <SlidersHorizontal className="h-5 w-5" />
-    </Button>
+    <button
+      type="button"
+      className="tg-btn"
+      data-icon=""
+      aria-label="编辑主题配置"
+      title="编辑主题配置"
+      onClick={onClick}
+    >
+      <Palette size={16} aria-hidden="true" />
+    </button>
   );
 };
 

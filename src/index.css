@@ -1,7 +1,10 @@
-@import "tailwindcss/theme";
+@layer theme, base, components, utilities;
+@import "tailwindcss/theme" layer(theme);
 @import "./palette-rgb.css";
-@import "tailwindcss/preflight";
-@import "tailwindcss/utilities";
+@import "./styles/tanzhen-tokens.css";
+@import "tailwindcss/preflight" layer(base);
+@import "./styles/tanzhen-glass.css" layer(components);
+@import "tailwindcss/utilities" layer(utilities);
 
 @custom-variant dark (&:is(.dark *));
 
@@ -44,7 +47,7 @@
 }
 
 :root {
-  --radius: 0.625rem;
+  --radius: 0.75rem;
   --background: #fafafa;
   --foreground: #0a0a0a;
   --card: var(--card-light, #ffffff80);
@@ -80,8 +83,7 @@
 
   --main-width: 85vw;
   --setting-width: 24rem;
-  --purcarte-blur: 10px;
-  --body-background-url: url("");
+  --purcarte-blur: 14px;
 }
 
 .dark {
@@ -121,55 +123,73 @@
 
 @layer base {
   * {
-    @apply border-(--accent-4)/50 outline-ring/50;
+    border-color: var(--tg-hairline);
+    outline-color: color-mix(in srgb, var(--tg-ink) 45%, transparent);
+  }
+  html {
+    background: var(--page);
   }
   body {
-    @apply bg-background;
+    background: transparent;
+    color: var(--tg-ink);
+    font-family: var(--purcarte-font-family, "Plus Jakarta Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif);
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
   }
   button {
     cursor: pointer;
   }
 }
 
-@layer utilities {
+/* Fallback PurCarte classic styles live in @layer components so Liquid Glass overrides win cleanly. */
+@layer components {
   .radix-themes {
     --purcarte-card-color: var(--card-light);
-    --theme-text-muted-color: var(--secondary-foreground);
-    --theme-line-muted-color: rgb(from var(--secondary-foreground) r g b / 0.8);
+    --theme-text-muted-color: var(--tg-ink-2);
+    --theme-line-muted-color: var(--tg-ink-3);
   }
 
   .radix-themes.dark {
     --purcarte-card-color: var(--card-dark);
   }
 
-  .purcarte-blur {
-    @apply bg-(--purcarte-card-color)! backdrop-blur-(--purcarte-blur)!;
+  :root:not([data-liquid-glass="on"]) .purcarte-blur {
+    background: var(--purcarte-card-color);
+    -webkit-backdrop-filter: blur(var(--purcarte-blur));
+    backdrop-filter: blur(var(--purcarte-blur));
+  }
+
+  :root:not([data-liquid-glass="on"]) .theme-card-style {
+    border-radius: 12px;
+    border: 1px solid color-mix(in srgb, var(--accent-12) 45%, transparent);
+    box-shadow: 0 2px 8px -2px rgb(0 0 0 / 0.25);
   }
 
   .rt-Badge-tag-transparent {
     --tag-transparent-bg: rgb(from var(--accent-4) r g b / 0.4);
     --tag-transparent-color: rgb(from var(--accent-11) r g b / 0.8);
-    @apply bg-(--tag-transparent-bg) text-(--tag-transparent-color);
+    background: var(--tag-transparent-bg);
+    color: var(--tag-transparent-color);
   }
 
   .theme-button {
-    @apply bg-(--accent-a6)! hover:bg-(--accent-a5)!;
+    background: var(--tg-fill);
   }
 
-  .theme-button-ghost {
-    @apply hover:bg-(--accent-a6)! hover:bg-(--accent-a5)!;
+  .theme-button:hover {
+    background: var(--tg-fill-hover);
+  }
+
+  .theme-button-ghost:hover {
+    background: var(--tg-fill-hover);
   }
 
   .theme-text-shadow {
-    @apply text-shadow-sm text-shadow-(color:--accent-a4);
-  }
-
-  .theme-card-style {
-    @apply rounded-lg shadow-sm shadow-(color:--accent-12)/50 box-border border border-(--accent-12)/50;
+    text-shadow: var(--text-halo);
   }
 
   .theme-text-muted {
-    @apply text-(--theme-text-muted-color);
+    color: var(--tg-ink-2);
   }
 }
 
@@ -187,19 +207,18 @@
   background-size: 60px 60px;
 }
 
-/* 动画效果 */
 .fade-in {
-  animation: fadeIn 0.5s ease-out;
+  animation: fadeIn 0.42s ease-out;
 }
 
 .fade-out {
-  animation: fadeOut 0.5s ease-in forwards;
+  animation: fadeOut 0.36s ease-in forwards;
 }
 
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.988);
   }
   to {
     opacity: 1;
@@ -214,6 +233,6 @@
   }
   to {
     opacity: 0;
-    transform: scale(0.95);
+    transform: scale(0.988);
   }
 }
