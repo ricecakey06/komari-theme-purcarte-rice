@@ -4,6 +4,7 @@ export interface BackgroundControlState {
   reload: number;
   reloadToken: string | null;
   loading: boolean;
+  initialReady: boolean;
   uiHidden: boolean;
   scrollTop: number;
 }
@@ -12,6 +13,7 @@ const initial: BackgroundControlState = {
   reload: 0,
   reloadToken: null,
   loading: false,
+  initialReady: false,
   uiHidden: false,
   scrollTop: 0,
 };
@@ -34,6 +36,11 @@ export function refreshBackground() {
 
 export function setBackgroundLoading(loading: boolean) {
   if (state.loading !== loading) emit({ ...state, loading });
+}
+
+/** Latches initial background readiness so the boot splash never reappears after first entry. */
+export function markBackgroundInitialReady() {
+  if (!state.initialReady) emit({ ...state, initialReady: true });
 }
 
 export function setUiHidden(uiHidden: boolean) {
@@ -62,6 +69,10 @@ export function triggerScrollToTop(smooth: boolean) {
 
 export function resetBackgroundControl() {
   emit(initial);
+}
+
+export function getBackgroundControlSnapshot(): BackgroundControlState {
+  return state;
 }
 
 export const useBackgroundControl = () =>

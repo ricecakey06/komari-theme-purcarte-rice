@@ -33,7 +33,7 @@ const Footer = forwardRef<
       </span>
       <span className="opacity-55">{t("footer.themeBy")}</span>
       <a
-        href="https://github.com/Montia37/komari-theme-purcarte"
+        href="https://github.com/ricecakey06/komari-theme-purcarte-rice"
         target="_blank"
         rel="noopener noreferrer"
         className="footer-credit-link"

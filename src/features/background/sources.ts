@@ -176,6 +176,18 @@ export function backgroundSources(
   return sources;
 }
 
+/**
+ * True when initial page entry should wait for a background image (random API or
+ * static image) to decode before revealing the main UI shell, preventing a flash
+ * of the solid fallback backdrop.
+ */
+export function shouldWaitForInitialBackground(
+  videoUrl: string,
+  sources: readonly BackgroundSource[]
+): boolean {
+  return !videoUrl && sources.length > 0;
+}
+
 /** Parses PurCarte's `size,position` alignment string into CSS object-fit and object-position. */
 export function parseBackgroundAlignment(raw: string | undefined): {
   objectFit: "cover" | "contain" | "fill";

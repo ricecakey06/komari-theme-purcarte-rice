@@ -1,26 +1,48 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { CSSProperties } from "react";
 import { createPortal } from "react-dom";
 import { useAppConfig } from "@/config/hooks";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useTheme } from "@/hooks/useTheme";
-import { setBackgroundLoading, useBackgroundControl } from "./control";
+import {
+  markBackgroundInitialReady,
+  setBackgroundLoading,
+  useBackgroundControl,
+} from "./control";
 import {
   backgroundSources,
   parseBackgroundAlignment,
   pickThemedUrl,
+  shouldWaitForInitialBackground,
   type BackgroundSource,
 } from "./sources";
 
 const LOAD_TIMEOUT = 8_000;
+const DECODE_TIMEOUT = 500;
+const INITIAL_READY_TIMEOUT = 10_000;
 const FADE = 600;
 const visit = Date.now();
+
+function waitForImageDecode(img: HTMLImageElement): Promise<void> {
+  if (typeof img.decode !== "function") return Promise.resolve();
+  return new Promise((resolve) => {
+    let settled = false;
+    const done = () => {
+      if (settled) return;
+      settled = true;
+      window.clearTimeout(timer);
+      resolve();
+    };
+    const timer = window.setTimeout(done, DECODE_TIMEOUT);
+    img.decode().then(done, done);
+  });
+}
 
 export function Background() {
   const config = useAppConfig();
   const isMobile = useIsMobile();
   const { appearance } = useTheme();
-  const { reloadToken, uiHidden } = useBackgroundControl();
+  const { reloadToken, uiHidden, initialReady } = useBackgroundControl();
 
   const videoUrl = useMemo(() => {
     if (!config.enableVideoBackground) return "";
@@ -87,6 +109,24 @@ export function Background() {
   const signature = sources.map((source) => source.key).join("\n");
   const [attempt, setAttempt] = useState({ signature, index: 0 });
   const [shown, setShown] = useState<BackgroundSource[]>([]);
+  const [instantKey, setInstantKey] = useState<string | null>(null);
+
+  const mountedRef = useRef(true);
+  const initialReadyRef = useRef(initialReady);
+  initialReadyRef.current = initialReady;
+  const hasShownRef = useRef(false);
+  hasShownRef.current = shown.length > 0;
+  const activeLoadingKeyRef = useRef<string | undefined>(undefined);
+  const loadTimerRef = useRef<number | null>(null);
+  const settlingKeysRef = useRef<Set<string>>(new Set());
+  const imgNodesRef = useRef<Map<string, HTMLImageElement>>(new Map());
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
   const candidate = sources[attempt.signature === signature ? attempt.index : 0];
   const loading =
@@ -106,6 +146,7 @@ export function Background() {
       );
   const layers = loading ? [...kept, loading] : kept;
   const loadingKey = loading?.key;
+  activeLoadingKeyRef.current = loadingKey;
   const isApiLoading = !!loading && loading.kind === "api";
 
   useEffect(() => {
@@ -113,25 +154,70 @@ export function Background() {
     return () => setBackgroundLoading(false);
   }, [isApiLoading]);
 
-  const skip = (key: string) =>
-    setAttempt((previous) => {
-      const index = previous.signature === signature ? previous.index : 0;
-      return sources[index]?.key === key
-        ? { signature, index: index + 1 }
-        : previous;
-    });
+  const skip = useCallback(
+    (key: string) =>
+      setAttempt((previous) => {
+        const index = previous.signature === signature ? previous.index : 0;
+        return sources[index]?.key === key
+          ? { signature, index: index + 1 }
+          : previous;
+      }),
+    [signature, sources]
+  );
+
+  const handleLayerLoad = useCallback(
+    (layer: BackgroundSource, img: HTMLImageElement) => {
+      if (settlingKeysRef.current.has(layer.key)) return;
+      settlingKeysRef.current.add(layer.key);
+
+      if (
+        activeLoadingKeyRef.current === layer.key &&
+        loadTimerRef.current !== null
+      ) {
+        window.clearTimeout(loadTimerRef.current);
+        loadTimerRef.current = null;
+      }
+
+      void waitForImageDecode(img).then(() => {
+        settlingKeysRef.current.delete(layer.key);
+        if (!mountedRef.current || activeLoadingKeyRef.current !== layer.key) {
+          return;
+        }
+        const isFirstReveal = !hasShownRef.current && !initialReadyRef.current;
+        setInstantKey(isFirstReveal ? layer.key : null);
+        setShown((previous) => [
+          ...previous.filter((item) => item.key !== layer.key).slice(-1),
+          layer,
+        ]);
+      });
+    },
+    []
+  );
+
+  useEffect(() => {
+    if (!loading) return;
+    const img = imgNodesRef.current.get(loading.key);
+    if (img && img.complete && img.naturalWidth > 0) {
+      handleLayerLoad(loading, img);
+    }
+  }, [loading, handleLayerLoad]);
 
   useEffect(() => {
     if (!loadingKey) return;
-    const timer = window.setTimeout(
-      () =>
-        setAttempt((previous) => {
-          const index = previous.signature === signature ? previous.index : 0;
-          return { signature, index: index + 1 };
-        }),
-      LOAD_TIMEOUT
-    );
-    return () => window.clearTimeout(timer);
+    const timer = window.setTimeout(() => {
+      loadTimerRef.current = null;
+      setAttempt((previous) => {
+        const index = previous.signature === signature ? previous.index : 0;
+        return { signature, index: index + 1 };
+      });
+    }, LOAD_TIMEOUT);
+    loadTimerRef.current = timer;
+    return () => {
+      window.clearTimeout(timer);
+      if (loadTimerRef.current === timer) {
+        loadTimerRef.current = null;
+      }
+    };
   }, [loadingKey, signature]);
 
   useEffect(() => {
@@ -152,6 +238,37 @@ export function Background() {
   const showGradient =
     !videoUrl &&
     (config.backgroundMode === "gradient" || (exhausted && kept.length === 0));
+
+  const waitForInitialImage = shouldWaitForInitialBackground(videoUrl, sources);
+  const initialSettled =
+    !waitForInitialImage || showGradient || kept.length > 0;
+
+  useEffect(() => {
+    if (initialReady || !initialSettled) return;
+    // Wait two animation frames after an image is committed at opacity: 1 so the
+    // decoded bitmap is painted before the boot splash reveals the main UI.
+    if (kept.length > 0 && typeof window.requestAnimationFrame === "function") {
+      let raf2 = 0;
+      const raf1 = window.requestAnimationFrame(() => {
+        raf2 = window.requestAnimationFrame(() => {
+          markBackgroundInitialReady();
+        });
+      });
+      return () => {
+        window.cancelAnimationFrame(raf1);
+        if (raf2) window.cancelAnimationFrame(raf2);
+      };
+    }
+    markBackgroundInitialReady();
+  }, [initialReady, initialSettled, kept.length]);
+
+  useEffect(() => {
+    if (initialReady) return;
+    const timer = window.setTimeout(() => {
+      markBackgroundInitialReady();
+    }, INITIAL_READY_TIMEOUT);
+    return () => window.clearTimeout(timer);
+  }, [initialReady]);
 
   const content = (
     <div
@@ -182,21 +299,27 @@ export function Background() {
         layers.map((layer) => (
           <img
             key={layer.key}
+            ref={(node) => {
+              if (node) {
+                imgNodesRef.current.set(layer.key, node);
+              } else {
+                imgNodesRef.current.delete(layer.key);
+              }
+            }}
             className="bg-image"
             data-ready={layer === loading ? undefined : ""}
+            data-instant={instantKey === layer.key ? "" : undefined}
             data-blurred={blur > 0 ? "" : undefined}
             style={{ objectFit, objectPosition }}
             src={layer.src}
             alt=""
-            decoding="async"
+            decoding={layer === loading && !initialReady ? "sync" : "async"}
+            fetchPriority={
+              layer === loading && !initialReady ? "high" : undefined
+            }
             referrerPolicy="no-referrer"
             draggable={false}
-            onLoad={() =>
-              setShown((previous) => [
-                ...previous.filter((item) => item.key !== layer.key).slice(-1),
-                layer,
-              ])
-            }
+            onLoad={(event) => handleLayerLoad(layer, event.currentTarget)}
             onError={() => skip(layer.key)}
           />
         ))

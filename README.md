@@ -11,7 +11,7 @@
 - **随机图片 API 与多层背景系统**：
   - 三种背景模式：**内置明暗双色渐变（gradient）**、**静态背景图（image）**、**随机图片 API（api）**，同时保留视频背景及 `亮色|暗色` 管道符与移动端独立链接。
   - 支持换图时机：**每次打开（visit）**、**定时更换（interval，1–1440 分钟）**、**每天一张（daily）**，以及可选 `?_=` 防缓存参数。
-  - 三层兜底机制：随机图片 API（8 秒超时）→ 静态背景图 → 内置双色渐变；新图 600ms 平滑淡入，手动换图失败保留当前壁纸。
+  - 三层兜底机制：随机图片 API（8 秒超时）→ 静态背景图 → 内置双色渐变；首次进入页面时等待背景图解码渲染就绪后再揭开主界面，避免闪现黑底；后续切换新图 600ms 平滑淡入，手动换图失败保留当前壁纸。
   - 支持 **背景调光强度（0–60%）** 与 **背景模糊半径（0–64px）**，右侧配置面板支持实时拖动滑块预览。
 - **右下角悬浮液态玻璃控制坞（AmbientDock）**：
   - 随机图模式下支持一键「换一张背景」；一键「隐藏界面查看背景」进入纯净壁纸观赏模式（点击空白或按 `Esc` 恢复）；滚动后平滑展开「回到顶部」。
@@ -32,7 +32,9 @@
   - 可选通过 `primaryNodeName` 指定首页置顶主机大卡（CPU 环形表、内存波浪液位球、硬盘弧形表）；节点详情页顶部配备四联实时仪表板。
   - 完整保留 PurCarte 的网格 / 紧凑 / 表格三视图、分组、搜索、排序、流量环、到期进度条、负载与 Ping 图表以及 JSON-RPC2 / REST / WebSocket 支持。
 
-## 安装到 Komari
+## 安装与更新到 Komari
+
+- 主题仓库与 Release 更新地址：[ricecakey06/komari-theme-purcarte-rice](https://github.com/ricecakey06/komari-theme-purcarte-rice)（`komari-theme.json` 中的 `url` 已指向该仓库，便于在 Komari 后台检查与获取更新）。
 
 ```bash
 cd Purcarte-Rice
@@ -40,7 +42,7 @@ npm install
 npm run pack
 ```
 
-执行后会生成标准主题压缩包 `Purcarte-Rice.zip`（根目录直接包含 `komari-theme.json`、`preview.png` 与 `dist/`）。登录 Komari 管理后台 → **主题管理** → 上传 `Purcarte-Rice.zip` 并启用 **Purcarte-Rice** 即可。
+执行后会生成标准主题压缩包 `Purcarte-Rice.zip`（根目录直接包含 `komari-theme.json`、`preview.png` 与 `dist/`）。登录 Komari 管理后台 → **主题管理** → 上传 `Purcarte-Rice.zip`（或从 Releases 下载最新版本）并启用 **Purcarte-Rice** 即可。
 
 ## 本地开发与调试
 

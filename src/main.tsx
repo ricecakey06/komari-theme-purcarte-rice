@@ -35,10 +35,15 @@ import {
   useBackgroundControl,
 } from "@/features/background/control";
 
-const HomePage = lazy(() => import("@/pages/Home"));
-const InstancePage = lazy(() => import("@/pages/instance"));
-const NotFoundPage = lazy(() => import("@/pages/NotFound"));
-const PrivatePage = lazy(() => import("@/pages/Private"));
+const loadHomePage = () => import("@/pages/Home");
+const loadInstancePage = () => import("@/pages/instance");
+const loadNotFoundPage = () => import("@/pages/NotFound");
+const loadPrivatePage = () => import("@/pages/Private");
+
+const HomePage = lazy(loadHomePage);
+const InstancePage = lazy(loadInstancePage);
+const NotFoundPage = lazy(loadNotFoundPage);
+const PrivatePage = lazy(loadPrivatePage);
 
 initGlassAppearance();
 
@@ -266,7 +271,6 @@ const AppRoutes = ({
 
 export const AppContent = () => {
   const { siteStatus, mainWidth, selectedFooterStyle } = useAppConfig();
-  const { appearance, color } = useTheme();
   const { uiHidden, scrollTop } = useBackgroundControl();
   const [searchTerm, setSearchTerm] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
@@ -332,80 +336,72 @@ export const AppContent = () => {
   }, [uiHidden]);
 
   return (
-    <Theme
-      appearance={appearance}
-      accentColor={color}
-      scaling="110%"
-      style={{ backgroundColor: "transparent" }}
-    >
-      <Toaster />
-      <DynamicContent>
+    <>
+      <div
+        className="scroll-edge"
+        data-scrolled={scrollTop > 16 && !uiHidden ? "" : undefined}
+        aria-hidden="true"
+      />
+      <div
+        className={`ui-shell grid h-dvh transition-[grid-template-columns] duration-300 ${
+          isSettingsOpen && !isMobile
+            ? "grid-cols-[1fr_auto]"
+            : "grid-cols-[1fr]"
+        } overflow-hidden`}
+        data-hidden={uiHidden ? "" : undefined}
+        inert={uiHidden}
+      >
+        <div className="flex flex-col text-sm flex-1 overflow-hidden">
+          {siteStatus === "private-unauthenticated" ? (
+            <>
+              <Header
+                isPrivate={true}
+                setIsSettingsOpen={setIsSettingsOpen}
+                isSettingsOpen={isSettingsOpen}
+              />
+              <Suspense fallback={<Loading />}>
+                <div className="flex flex-col min-h-full overflow-y-auto">
+                  <main className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1">
+                    <PrivatePage />
+                  </main>
+                  {selectedFooterStyle === "followContent" ? (
+                    <Footer isSettingsOpen={isSettingsOpen} ref={null} />
+                  ) : (
+                    <Hitokoto />
+                  )}
+                </div>
+              </Suspense>
+            </>
+          ) : (
+            <AppRoutes
+              searchTerm={searchTerm}
+              setSearchTerm={setSearchTerm}
+              isSettingsOpen={isSettingsOpen}
+              setIsSettingsOpen={setIsSettingsOpen}
+              headerRef={headerRef}
+              headerHeight={headerHeight}
+              footerHeight={footerHeight}
+            />
+          )}
+          {selectedFooterStyle !== "followContent" &&
+            selectedFooterStyle !== "hidden" && (
+              <Footer ref={footerRef} isSettingsOpen={isSettingsOpen} />
+            )}
+        </div>
+        <SettingsPanel
+          isOpen={isSettingsOpen}
+          onClose={() => setIsSettingsOpen(false)}
+        />
+      </div>
+      {uiHidden && (
         <div
-          className="scroll-edge"
-          data-scrolled={scrollTop > 16 && !uiHidden ? "" : undefined}
+          className="bg-stage-dismiss"
+          onClick={() => setUiHidden(false)}
           aria-hidden="true"
         />
-        <div
-          className={`ui-shell grid h-dvh transition-[grid-template-columns] duration-300 ${
-            isSettingsOpen && !isMobile
-              ? "grid-cols-[1fr_auto]"
-              : "grid-cols-[1fr]"
-          } overflow-hidden`}
-          data-hidden={uiHidden ? "" : undefined}
-          inert={uiHidden}
-        >
-          <div className="flex flex-col text-sm flex-1 overflow-hidden">
-            {siteStatus === "private-unauthenticated" ? (
-              <>
-                <Header
-                  isPrivate={true}
-                  setIsSettingsOpen={setIsSettingsOpen}
-                  isSettingsOpen={isSettingsOpen}
-                />
-                <Suspense fallback={<Loading />}>
-                  <div className="flex flex-col min-h-full overflow-y-auto">
-                    <main className="w-(--main-width) max-w-screen-2xl h-full mx-auto flex-1">
-                      <PrivatePage />
-                    </main>
-                    {selectedFooterStyle === "followContent" ? (
-                      <Footer isSettingsOpen={isSettingsOpen} ref={null} />
-                    ) : (
-                      <Hitokoto />
-                    )}
-                  </div>
-                </Suspense>
-              </>
-            ) : (
-              <AppRoutes
-                searchTerm={searchTerm}
-                setSearchTerm={setSearchTerm}
-                isSettingsOpen={isSettingsOpen}
-                setIsSettingsOpen={setIsSettingsOpen}
-                headerRef={headerRef}
-                headerHeight={headerHeight}
-                footerHeight={footerHeight}
-              />
-            )}
-            {selectedFooterStyle !== "followContent" &&
-              selectedFooterStyle !== "hidden" && (
-                <Footer ref={footerRef} isSettingsOpen={isSettingsOpen} />
-              )}
-          </div>
-          <SettingsPanel
-            isOpen={isSettingsOpen}
-            onClose={() => setIsSettingsOpen(false)}
-          />
-        </div>
-        {uiHidden && (
-          <div
-            className="bg-stage-dismiss"
-            onClick={() => setUiHidden(false)}
-            aria-hidden="true"
-          />
-        )}
-        <AmbientDock isSettingsOpen={isSettingsOpen} />
-      </DynamicContent>
-    </Theme>
+      )}
+      <AmbientDock isSettingsOpen={isSettingsOpen} />
+    </>
   );
 };
 
@@ -429,11 +425,35 @@ const AppProviders = ({
 const App = () => {
   const themeManager = useThemeManager();
   const { siteStatus } = useAppConfig();
+  const { initialReady } = useBackgroundControl();
+  const location = useLocation();
+
+  useEffect(() => {
+    if (siteStatus === "private-unauthenticated") {
+      void loadPrivatePage();
+    } else if (location.pathname === "/") {
+      void loadHomePage();
+    } else if (location.pathname.startsWith("/instance")) {
+      void loadInstancePage();
+    } else {
+      void loadNotFoundPage();
+    }
+  }, [siteStatus, location.pathname]);
 
   return (
     <ThemeProvider value={themeManager}>
       <AppProviders siteStatus={siteStatus}>
-        <AppContent />
+        <Theme
+          appearance={themeManager.appearance}
+          accentColor={themeManager.color}
+          scaling="110%"
+          style={{ backgroundColor: "transparent" }}
+        >
+          <Toaster />
+          <DynamicContent>
+            {initialReady ? <AppContent /> : null}
+          </DynamicContent>
+        </Theme>
       </AppProviders>
     </ThemeProvider>
   );

@@ -3,6 +3,7 @@ import { useAppConfig } from "@/config/hooks";
 import { useTheme } from "@/hooks/useTheme";
 import { setBlurAllowed } from "@/glass/tier";
 import { Background } from "@/features/background/Background";
+import { useBackgroundControl } from "@/features/background/control";
 import { SeasonalParticles } from "@/features/particles/SeasonalParticles";
 import { FontLoader } from "@/features/fonts/FontLoader";
 import { resolveFontPlan } from "@/features/fonts/catalog";
@@ -10,6 +11,7 @@ import { resolveFontPlan } from "@/features/fonts/catalog";
 export function DynamicContent({ children }: { children: ReactNode }) {
   const config = useAppConfig();
   const { appearance } = useTheme();
+  const { initialReady } = useBackgroundControl();
 
   const dynamicStyles = useMemo(() => {
     if (!config) return "";
@@ -68,7 +70,7 @@ html, body { font-family: var(--purcarte-font-family); }`;
       <style>{dynamicStyles}</style>
       <FontLoader />
       <Background />
-      <SeasonalParticles />
+      {initialReady && <SeasonalParticles />}
       {children}
     </>
   );

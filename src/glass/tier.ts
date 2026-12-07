@@ -196,7 +196,30 @@ function watchFrames() {
   window.addEventListener("scroll", () => watch(3_000), { passive: true });
 }
 
+function detectInitialScheme(): "light" | "dark" {
+  try {
+    const raw =
+      typeof localStorage !== "undefined"
+        ? localStorage.getItem("appearance")
+        : null;
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed === "light" || parsed === "dark") {
+        return parsed;
+      }
+    }
+  } catch {
+    // Ignore storage read or parse errors and fall back to system scheme.
+  }
+  return matches("(prefers-color-scheme: dark)") ? "dark" : "light";
+}
+
 export function initGlassAppearance() {
+  if (typeof document !== "undefined" && !document.documentElement.dataset.scheme) {
+    const scheme = detectInitialScheme();
+    document.documentElement.dataset.scheme = scheme;
+    document.documentElement.classList.toggle("dark", scheme === "dark");
+  }
   publish(state.preferences);
   if (initialized || typeof window === "undefined") return;
   initialized = true;

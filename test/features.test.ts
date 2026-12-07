@@ -7,7 +7,13 @@ import {
   canRefreshBackground,
   parseBackgroundAlignment,
   pickThemedUrl,
+  shouldWaitForInitialBackground,
 } from "../src/features/background/sources.ts";
+import {
+  getBackgroundControlSnapshot,
+  markBackgroundInitialReady,
+  resetBackgroundControl,
+} from "../src/features/background/control.ts";
 import {
   buildHitokotoUrl,
   formatHitokotoCopyText,
@@ -125,6 +131,81 @@ test("canRefreshBackground & parseBackgroundAlignment handle edge inputs", () =>
     objectFit: "cover",
     objectPosition: "center",
   });
+});
+
+test("shouldWaitForInitialBackground gates API and static image modes, skips gradient and video", () => {
+  const apiSources = backgroundSources(
+    {
+      mode: "api",
+      apiUrl: "https://img.example.com/random",
+      apiUrlMobile: "",
+      refresh: "visit",
+      intervalMinutes: 30,
+      cacheBust: true,
+      imageUrl: "/assets/Moonlit-Scenery.webp",
+      imageUrlMobile: "",
+      appearance: "dark",
+      isMobile: false,
+    },
+    1_700_000_000_000,
+    1,
+    null,
+    "https://panel.test"
+  );
+  const imageSources = backgroundSources(
+    {
+      mode: "image",
+      apiUrl: "",
+      apiUrlMobile: "",
+      refresh: "visit",
+      intervalMinutes: 30,
+      cacheBust: true,
+      imageUrl: "/assets/Moonlit-Scenery.webp",
+      imageUrlMobile: "",
+      appearance: "dark",
+      isMobile: false,
+    },
+    1_700_000_000_000,
+    1,
+    null,
+    "https://panel.test"
+  );
+  const gradientSources = backgroundSources(
+    {
+      mode: "gradient",
+      apiUrl: "https://img.example.com/random",
+      apiUrlMobile: "",
+      refresh: "visit",
+      intervalMinutes: 30,
+      cacheBust: true,
+      imageUrl: "/assets/Moonlit-Scenery.webp",
+      imageUrlMobile: "",
+      appearance: "dark",
+      isMobile: false,
+    },
+    1_700_000_000_000,
+    1,
+    null,
+    "https://panel.test"
+  );
+
+  assert.equal(shouldWaitForInitialBackground("", apiSources), true);
+  assert.equal(shouldWaitForInitialBackground("", imageSources), true);
+  assert.equal(shouldWaitForInitialBackground("", gradientSources), false);
+  assert.equal(
+    shouldWaitForInitialBackground("/assets/bg.mp4", apiSources),
+    false
+  );
+
+  // Verify initial readiness control helper latches once ready and resets cleanly
+  resetBackgroundControl();
+  assert.equal(getBackgroundControlSnapshot().initialReady, false);
+  markBackgroundInitialReady();
+  assert.equal(getBackgroundControlSnapshot().initialReady, true);
+  markBackgroundInitialReady();
+  assert.equal(getBackgroundControlSnapshot().initialReady, true);
+  resetBackgroundControl();
+  assert.equal(getBackgroundControlSnapshot().initialReady, false);
 });
 
 test("Hitokoto helpers build URLs, filter categories and format quotes", () => {
@@ -276,6 +357,20 @@ test("komari-theme.json exposes seasonal particles (default on) and bubble stats
   assert.equal(fontPreset?.default, "jakarta-noto");
   assert.equal(fontMirror?.default, "auto");
   assert.ok(customGoogleFont);
+
+  assert.equal(
+    manifest.url,
+    "https://github.com/ricecakey06/komari-theme-purcarte-rice"
+  );
+  const footerSource = fs.readFileSync(
+    path.resolve(import.meta.dirname, "../src/components/sections/Footer.tsx"),
+    "utf-8"
+  );
+  assert.ok(
+    footerSource.includes(
+      "https://github.com/ricecakey06/komari-theme-purcarte-rice"
+    )
+  );
 });
 
 test("Font catalog resolves China mirror chain, Google Fonts URLs, and safe custom CSS", () => {

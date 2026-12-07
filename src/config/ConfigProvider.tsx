@@ -6,6 +6,10 @@ import { apiService, getWsService } from "@/services/api";
 import Loading from "@/components/loading";
 import { defaultTexts, otherTexts } from "./locales";
 import { mergeTexts, deepMerge } from "@/utils/localeUtils";
+import { useBackgroundControl } from "@/features/background/control";
+import { motionEnabled } from "@/glass/tier";
+
+const SPLASH_FADE_MS = 240;
 
 interface ConfigProviderProps {
   children: ReactNode;
@@ -41,24 +45,25 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
   const [siteStatus, setSiteStatus] = useState<SiteStatus>("public");
   const [previewConfig, setPreviewConfig] =
     useState<Partial<ConfigOptions> | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [isLoaded, setIsLoaded] = useState(false);
+  const [configReady, setConfigReady] = useState(false);
+  const [showSplash, setShowSplash] = useState(true);
+  const { initialReady } = useBackgroundControl();
 
   const loadConfig = useCallback(async () => {
+    let mergedConfig = DEFAULT_CONFIG;
     try {
       const { status, publicInfo } = await apiService.checkSiteStatus();
       setSiteStatus(status);
       setPublicSettings(publicInfo);
 
-      const mergedConfig = publicInfo
+      mergedConfig = publicInfo
         ? normalizeThemeSettings(
             publicInfo.theme_settings as Record<string, unknown> | null,
             publicInfo.sitename
           )
         : DEFAULT_CONFIG;
-      setConfig(mergedConfig);
 
-      // Initialize RPC
+      // Initialize RPC before mounting children so initial node requests use RPC when supported.
       if (mergedConfig.enableJsonRPC2Api) {
         const versionInfo = await apiService.getVersion();
         if (versionInfo && versionInfo.version) {
@@ -78,11 +83,11 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
       }
     } catch (error) {
       console.error("Failed to initialize site:", error);
-      setConfig(DEFAULT_CONFIG);
+      mergedConfig = DEFAULT_CONFIG;
       setSiteStatus("private-unauthenticated");
     } finally {
-      setLoading(false);
-      setTimeout(() => setIsLoaded(true), 200);
+      setConfig(mergedConfig);
+      setConfigReady(true);
     }
   }, []);
 
@@ -120,29 +125,68 @@ export function ConfigProvider({ children }: ConfigProviderProps) {
   );
 
   const reloadConfig = useCallback(async () => {
-    setLoading(true);
     await loadConfig();
   }, [loadConfig]);
 
-  if (!isLoaded || !config) {
-    return (
-      <Loading text="加载配置中..." className={!loading ? "fade-out" : ""} />
-    );
-  }
+  const appReady = configReady && Boolean(config) && initialReady;
+
+  useEffect(() => {
+    if (!appReady || !showSplash) return;
+    if (!motionEnabled()) {
+      setShowSplash(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setShowSplash(false), SPLASH_FADE_MS);
+    return () => window.clearTimeout(timer);
+  }, [appReady, showSplash]);
+
+  const expectsImage =
+    Boolean(config) &&
+    !config?.enableVideoBackground &&
+    ((config?.backgroundMode === "api" &&
+      Boolean(
+        config.backgroundApiUrl.trim() ||
+          config.backgroundApiUrlMobile.trim() ||
+          config.backgroundImage.trim() ||
+          config.backgroundImageMobile.trim()
+      )) ||
+      (config?.backgroundMode === "image" &&
+        Boolean(
+          config.backgroundImage.trim() || config.backgroundImageMobile.trim()
+        )));
+  const splashText =
+    !configReady || !config
+      ? "加载配置中..."
+      : expectsImage
+      ? "加载背景图片中..."
+      : "加载配置中...";
 
   return (
-    <ConfigContext.Provider
-      value={{
-        ...activeConfig,
-        publicSettings,
-        siteStatus,
-        texts,
-        previewConfig,
-        updatePreviewConfig,
-        reloadConfig,
-      }}
-    >
-      {children}
-    </ConfigContext.Provider>
+    <>
+      {configReady && config ? (
+        <ConfigContext.Provider
+          value={{
+            ...activeConfig,
+            publicSettings,
+            siteStatus,
+            texts,
+            previewConfig,
+            updatePreviewConfig,
+            reloadConfig,
+          }}
+        >
+          {children}
+        </ConfigContext.Provider>
+      ) : null}
+      {showSplash && (
+        <div
+          className="boot-splash"
+          data-leaving={appReady ? "" : undefined}
+          aria-busy={!appReady}
+        >
+          <Loading text={splashText} />
+        </div>
+      )}
+    </>
   );
 }

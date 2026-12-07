@@ -625,6 +625,32 @@
   opacity: 1;
 }
 
+.bg-image[data-instant] {
+  transition: none;
+}
+
+.bg-image[data-instant][data-blurred] {
+  transition: filter 360ms ease;
+}
+
+.boot-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--page);
+  color: var(--tg-ink);
+  opacity: 1;
+  transition: opacity 240ms var(--ease-out);
+}
+
+.boot-splash[data-leaving] {
+  opacity: 0;
+  pointer-events: none;
+}
+
 .bg-video {
   position: absolute;
   inset: 0;

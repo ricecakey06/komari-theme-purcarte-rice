@@ -4,7 +4,7 @@
   "description": "基于 PurCarte 打造的液态玻璃风格 Komari 监控主题，融合随机图片 API 背景设置、一言与可视化仪表",
   "version": "1.0.0",
   "author": "Rice & Montia (PurCarte)",
-  "url": "https://github.com/Montia37/komari-theme-purcarte",
+  "url": "https://github.com/ricecakey06/komari-theme-purcarte-rice",
   "preview": "preview.png",
   "configuration": {
     "type": "managed",
