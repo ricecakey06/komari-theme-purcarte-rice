@@ -6,8 +6,6 @@ import type { NodeData } from "@/types/node";
 import { ArrowLeft } from "lucide-react";
 import Instance from "./Instance";
 import { LiveGauges } from "./LiveGauges";
-const LoadCharts = lazy(() => import("./LoadCharts"));
-const PingChart = lazy(() => import("./PingChart"));
 import Loading from "@/components/loading";
 import Flag from "@/components/sections/Flag";
 import { useAppConfig } from "@/config";
@@ -16,6 +14,11 @@ import { useLocale } from "@/config/hooks";
 import { Card } from "@/components/ui/card";
 import { Glass } from "@/glass/Glass";
 import { StatusDot } from "@/viz/StatusDot";
+import { LazyViewport } from "@/components/ui/lazy-viewport";
+import { loadLoadCharts, loadPingChart } from "@/utils/preload";
+
+const LoadCharts = lazy(loadLoadCharts);
+const PingChart = lazy(loadPingChart);
 
 const InstancePage = () => {
   const { uuid } = useParams<{ uuid: string }>();
@@ -23,7 +26,6 @@ const InstancePage = () => {
   const { nodes: staticNodes, loading: nodesLoading } = useNodeData();
   const { liveData } = useLiveData();
   const [staticNode, setStaticNode] = useState<NodeData | null>(null);
-  const [isReady, setIsReady] = useState(false);
   const [chartType, setChartType] = useState<"load" | "ping">("load");
   const [displayedChartType, setDisplayedChartType] = useState<"load" | "ping">(
     "load"
@@ -105,10 +107,6 @@ const InstancePage = () => {
     }
   }, [staticNodes, uuid]);
 
-  useEffect(() => {
-    setIsReady(false);
-  }, [uuid]);
-
   const stats = useMemo(() => {
     if (!staticNode || !liveData) return undefined;
     return liveData[staticNode.uuid];
@@ -116,21 +114,6 @@ const InstancePage = () => {
 
   const node = staticNode;
   const isOnline = stats?.online ?? false;
-
-  useEffect(() => {
-    if (nodesLoading) {
-      setIsReady(false);
-      return;
-    }
-
-    if (!node) {
-      return;
-    }
-
-    const timer = setTimeout(() => setIsReady(true), 200);
-
-    return () => clearTimeout(timer);
-  }, [node, nodesLoading]);
 
   useEffect(() => {
     if (chartType === displayedChartType) {
@@ -169,17 +152,6 @@ const InstancePage = () => {
     return (
       <div className="flex items-center justify-center h-full">
         {t("instancePage.nodeNotFound")}
-      </div>
-    );
-  }
-
-  if (!isReady) {
-    return (
-      <div className="flex items-center justify-center h-full">
-        <Loading
-          text={t("instancePage.enteringNodeDetails")}
-          className={!nodesLoading ? "fade-out" : ""}
-        />
       </div>
     );
   }
@@ -289,12 +261,19 @@ const InstancePage = () => {
         </Glass>
       </div>
 
-      <div
-        key={displayedChartType}
+      <LazyViewport
+        key={`${staticNode.uuid}:${displayedChartType}`}
+        rootMargin="320px 0px"
+        minHeight={360}
         className={
           chartAnimationState === "fading-out"
             ? "tg-stage opacity-0 transition-opacity duration-150"
             : "tg-stage"
+        }
+        fallback={
+          <div className="flex items-center justify-center h-96">
+            <Loading text={t("chart.loading")} />
+          </div>
         }
       >
         <Suspense
@@ -315,7 +294,7 @@ const InstancePage = () => {
             <PingChart node={staticNode} hours={pingHours} />
           ) : null}
         </Suspense>
-      </div>
+      </LazyViewport>
     </div>
   );
 };

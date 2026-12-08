@@ -1,10 +1,14 @@
-import { forwardRef } from "react";
+import { forwardRef, lazy, Suspense } from "react";
 import { useAppConfig, useLocale } from "@/config/hooks";
 import { Card } from "../ui/card";
 import { Glass } from "@/glass/Glass";
-import { Hitokoto } from "@/features/hitokoto/Hitokoto";
 import { cn } from "@/utils";
 import { useIsMobile } from "@/hooks/useMobile";
+import { loadHitokoto } from "@/utils/preload";
+
+const Hitokoto = lazy(() =>
+  loadHitokoto().then((mod) => ({ default: mod.Hitokoto }))
+);
 
 const Footer = forwardRef<
   HTMLElement,
@@ -56,7 +60,11 @@ const Footer = forwardRef<
             enableHitokoto ? "w-full" : "w-auto"
           )}
         >
-          {enableHitokoto && <Hitokoto inline />}
+          {enableHitokoto && (
+            <Suspense fallback={null}>
+              <Hitokoto inline />
+            </Suspense>
+          )}
           {enableHitokoto && (
             <div className="footer-bar-sep" aria-hidden="true" />
           )}
@@ -90,7 +98,9 @@ const Footer = forwardRef<
         )}
       >
         {selectedFooterStyle === "followContent" && enableHitokoto && (
-          <Hitokoto inline />
+          <Suspense fallback={null}>
+            <Hitokoto inline />
+          </Suspense>
         )}
         <div className="flex items-center justify-center w-full md:w-auto">
           {credits}

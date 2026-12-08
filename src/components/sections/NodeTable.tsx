@@ -13,20 +13,29 @@ import { useNodeCommons } from "@/hooks/useNodeCommons";
 import { CircleProgress } from "../ui/progress-circle";
 import { ProgressBar } from "../ui/progress-bar";
 import { DaysLeftBar } from "../ui/days-left-bar";
-import { useState, useEffect } from "react";
-import Instance from "@/pages/instance/Instance";
-import PingChart from "@/pages/instance/PingChart";
+import { lazy, memo, Suspense, useEffect, useState } from "react";
 import { useAppConfig } from "@/config";
 import { useLocale } from "@/config/hooks";
 import { Card } from "../ui/card";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { StatusDot } from "@/viz/StatusDot";
+import Loading from "@/components/loading";
+import { useProgressiveList } from "@/hooks/useLazyLoad";
+import {
+  loadInstanceInfo,
+  loadPingChart,
+  preloadInstancePage,
+} from "@/utils/preload";
+
+const Instance = lazy(loadInstanceInfo);
+const PingChart = lazy(loadPingChart);
 
 interface NodeTableProps {
   nodes: NodeData[];
   enableSwap: boolean;
   enableListItemProgressBar: boolean;
   selectTrafficProgressStyle: "circular" | "linear";
+  resetKey?: string;
 }
 
 export const NodeTable = ({
@@ -34,9 +43,15 @@ export const NodeTable = ({
   enableSwap,
   enableListItemProgressBar,
   selectTrafficProgressStyle,
+  resetKey,
 }: NodeTableProps) => {
   const { t } = useLocale();
   const gridCols = enableSwap ? "grid-cols-9" : "grid-cols-8";
+  const { visibleItems, hasMore, sentinelRef } = useProgressiveList(nodes, {
+    initialCount: 24,
+    batchSize: 16,
+    resetKey,
+  });
 
   return (
     <ScrollArea className="w-full" showHorizontalScrollbar>
@@ -53,7 +68,7 @@ export const NodeTable = ({
             <div className="col-span-1">{t("node.traffic")}</div>
             <div className="col-span-1">{t("node.load")}</div>
           </Card>
-          {nodes.map((node) => (
+          {visibleItems.map((node) => (
             <NodeTableRow
               key={node.uuid}
               node={node}
@@ -62,6 +77,9 @@ export const NodeTable = ({
               selectTrafficProgressStyle={selectTrafficProgressStyle}
             />
           ))}
+          {hasMore && (
+            <div ref={sentinelRef} className="h-4 w-full" aria-hidden="true" />
+          )}
         </div>
       </div>
     </ScrollArea>
@@ -75,7 +93,7 @@ interface NodeTableRowProps {
   selectTrafficProgressStyle: "circular" | "linear";
 }
 
-const NodeTableRow = ({
+const NodeTableRow = memo(({
   node,
   enableSwap,
   enableListItemProgressBar,
@@ -143,6 +161,8 @@ const NodeTableRow = ({
             <Link
               to={`/instance/${node.uuid}`}
               onClick={(e) => e.stopPropagation()}
+              onMouseEnter={preloadInstancePage}
+              onFocus={preloadInstancePage}
               className="hover:underline hover:text-(--accent-11)">
               <div className="text-base font-bold">{node.name}</div>
             </Link>
@@ -374,17 +394,25 @@ const NodeTableRow = ({
             "grid gap-4 p-2",
             enablePingChart ? "grid-cols-3" : ""
           )}>
-          {enableInstanceDetail && (
-            <div className="col-span-1 @container">
-              <Instance node={node} />
-            </div>
-          )}
-          {enablePingChart && (
-            <div className={enableInstanceDetail ? "col-span-2" : "col-span-3"}>
-              {shouldRenderChart && (
-                <PingChart node={node} hours={pingChartTimeInPreview} />
+          {shouldRenderChart && (enableInstanceDetail || enablePingChart) && (
+            <Suspense
+              fallback={
+                <div className="col-span-3 flex items-center justify-center py-10">
+                  <Loading text={t("chart.loading")} />
+                </div>
+              }
+            >
+              {enableInstanceDetail && (
+                <div className="col-span-1 @container">
+                  <Instance node={node} />
+                </div>
               )}
-            </div>
+              {enablePingChart && (
+                <div className={enableInstanceDetail ? "col-span-2" : "col-span-3"}>
+                  <PingChart node={node} hours={pingChartTimeInPreview} />
+                </div>
+              )}
+            </Suspense>
           )}
           {!enableInstanceDetail && !enablePingChart && (
             <div className="flex items-center justify-center">
@@ -395,4 +423,6 @@ const NodeTableRow = ({
       </div>
     </Card>
   );
-};
+});
+
+NodeTableRow.displayName = "NodeTableRow";

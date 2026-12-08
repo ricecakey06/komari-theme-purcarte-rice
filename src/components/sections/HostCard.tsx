@@ -10,6 +10,10 @@ import { LiquidGauge } from "@/viz/LiquidGauge";
 import { StatusDot, Swatch } from "@/viz/StatusDot";
 import Flag from "./Flag";
 import { Tag } from "../ui/tag";
+import {
+  preloadInstancePage,
+  preloadNodeDetailModal,
+} from "@/utils/preload";
 
 interface HostCardProps {
   node: NodeData;
@@ -62,10 +66,13 @@ export function HostCard({ node, onShowDetails }: HostCardProps) {
               alt={node.os}
               className="w-6 h-6 object-contain"
               loading="lazy"
+              decoding="async"
             />
             <Link
               to={`/instance/${node.uuid}`}
               className="text-xl font-semibold tracking-tight sm:text-2xl hover:underline"
+              onMouseEnter={preloadInstancePage}
+              onFocus={preloadInstancePage}
             >
               {node.name}
             </Link>
@@ -98,6 +105,8 @@ export function HostCard({ node, onShowDetails }: HostCardProps) {
               data-size="small"
               data-icon=""
               aria-label={t("node.details", { name: node.name })}
+              onMouseEnter={preloadNodeDetailModal}
+              onFocus={preloadNodeDetailModal}
               onClick={onShowDetails}
             >
               <Info size={14} aria-hidden="true" />
@@ -215,6 +224,8 @@ export function HostCard({ node, onShowDetails }: HostCardProps) {
           to={`/instance/${node.uuid}`}
           className="tg-btn group ml-auto"
           data-size="small"
+          onMouseEnter={preloadInstancePage}
+          onFocus={preloadInstancePage}
         >
           {t("node.viewDetails")}
           <ChevronRight

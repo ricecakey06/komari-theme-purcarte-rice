@@ -21,12 +21,9 @@ import Footer from "@/components/sections/Footer";
 import Loading from "./components/loading";
 import type { StatsBarProps } from "./components/sections/StatsBar";
 import { useNodeListCommons } from "@/hooks/useNodeCommons";
-import SettingsPanel from "./components/settings/SettingsPanel";
 import { useIsMobile } from "./hooks/useMobile";
 import type { SiteStatus } from "./config/default";
-import { Toaster } from "@/components/ui/sonner";
 import { initGlassAppearance, motionEnabled } from "@/glass/tier";
-import { Hitokoto } from "@/features/hitokoto/Hitokoto";
 import { AmbientDock } from "@/features/shell/AmbientDock";
 import {
   registerScrollToTop,
@@ -34,16 +31,23 @@ import {
   setUiHidden,
   useBackgroundControl,
 } from "@/features/background/control";
-
-const loadHomePage = () => import("@/pages/Home");
-const loadInstancePage = () => import("@/pages/instance");
-const loadNotFoundPage = () => import("@/pages/NotFound");
-const loadPrivatePage = () => import("@/pages/Private");
+import {
+  loadHitokoto,
+  loadHomePage,
+  loadInstancePage,
+  loadNotFoundPage,
+  loadPrivatePage,
+  loadSettingsPanel,
+} from "@/utils/preload";
 
 const HomePage = lazy(loadHomePage);
 const InstancePage = lazy(loadInstancePage);
 const NotFoundPage = lazy(loadNotFoundPage);
 const PrivatePage = lazy(loadPrivatePage);
+const SettingsPanel = lazy(loadSettingsPanel);
+const Hitokoto = lazy(() =>
+  loadHitokoto().then((mod) => ({ default: mod.Hitokoto }))
+);
 
 initGlassAppearance();
 
@@ -209,7 +213,9 @@ const AppRoutes = ({
                     {selectedFooterStyle === "followContent" ? (
                       <Footer isSettingsOpen={isSettingsOpen} ref={null} />
                     ) : (
-                      <Hitokoto />
+                      <Suspense fallback={null}>
+                        <Hitokoto />
+                      </Suspense>
                     )}
                   </div>
                 </ScrollArea>
@@ -236,7 +242,9 @@ const AppRoutes = ({
                     {selectedFooterStyle === "followContent" ? (
                       <Footer isSettingsOpen={isSettingsOpen} ref={null} />
                     ) : (
-                      <Hitokoto />
+                      <Suspense fallback={null}>
+                        <Hitokoto />
+                      </Suspense>
                     )}
                   </div>
                 </ScrollArea>
@@ -255,7 +263,9 @@ const AppRoutes = ({
                   >
                     <NotFoundPage />
                   </main>
-                  <Hitokoto />
+                  <Suspense fallback={null}>
+                    <Hitokoto />
+                  </Suspense>
                   {selectedFooterStyle === "followContent" && (
                     <Footer isSettingsOpen={isSettingsOpen} ref={null} />
                   )}
@@ -274,7 +284,14 @@ export const AppContent = () => {
   const { uiHidden, scrollTop } = useBackgroundControl();
   const [searchTerm, setSearchTerm] = useState("");
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
+  const [hasOpenedSettings, setHasOpenedSettings] = useState(false);
   const isMobile = useIsMobile();
+
+  useEffect(() => {
+    if (isSettingsOpen) {
+      setHasOpenedSettings(true);
+    }
+  }, [isSettingsOpen]);
   const footerRef = useRef<HTMLElement | null>(null);
   const [footerHeight, setFooterHeight] = useState(0);
   const headerRef = useRef<HTMLElement | null>(null);
@@ -388,10 +405,14 @@ export const AppContent = () => {
               <Footer ref={footerRef} isSettingsOpen={isSettingsOpen} />
             )}
         </div>
-        <SettingsPanel
-          isOpen={isSettingsOpen}
-          onClose={() => setIsSettingsOpen(false)}
-        />
+        {hasOpenedSettings && (
+          <Suspense fallback={null}>
+            <SettingsPanel
+              isOpen={isSettingsOpen}
+              onClose={() => setIsSettingsOpen(false)}
+            />
+          </Suspense>
+        )}
       </div>
       {uiHidden && (
         <div
@@ -449,7 +470,6 @@ const App = () => {
           scaling="110%"
           style={{ backgroundColor: "transparent" }}
         >
-          <Toaster />
           <DynamicContent>
             {initialReady ? <AppContent /> : null}
           </DynamicContent>

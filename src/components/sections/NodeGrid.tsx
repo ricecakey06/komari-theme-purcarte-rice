@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import {
   formatBytes,
@@ -18,20 +19,31 @@ import { useAppConfig } from "@/config";
 import { useLocale } from "@/config/hooks";
 import { NodeDisplayContainer } from "./NodeDisplay";
 import { StatusDot, Swatch } from "@/viz/StatusDot";
+import {
+  preloadInstancePage,
+  preloadNodeDetailModal,
+} from "@/utils/preload";
 
 interface NodeGridContainerProps {
   nodes: NodeData[];
   enableSwap: boolean;
   selectTrafficProgressStyle: "circular" | "linear";
+  resetKey?: string;
 }
 
 export const NodeGridContainer = ({
   nodes,
   enableSwap,
   selectTrafficProgressStyle,
+  resetKey,
 }: NodeGridContainerProps) => {
   return (
-    <NodeDisplayContainer nodes={nodes}>
+    <NodeDisplayContainer
+      nodes={nodes}
+      initialCount={16}
+      batchSize={12}
+      resetKey={resetKey}
+    >
       {(node, onShowDetails) => (
         <NodeGrid
           key={node.uuid}
@@ -52,7 +64,7 @@ interface NodeGridProps {
   onShowDetails: () => void;
 }
 
-export const NodeGrid = ({
+export const NodeGrid = memo(({
   node,
   enableSwap,
   selectTrafficProgressStyle,
@@ -91,6 +103,8 @@ export const NodeGrid = ({
         <Link
           to={`/instance/${node.uuid}`}
           className="hover:underline min-w-0"
+          onMouseEnter={preloadInstancePage}
+          onFocus={preloadInstancePage}
         >
           <div className="flex items-center gap-2 min-w-0">
             <StatusDot
@@ -104,6 +118,7 @@ export const NodeGrid = ({
               alt={node.os}
               className="w-5 h-5 object-contain shrink-0"
               loading="lazy"
+              decoding="async"
             />
             <CardTitle className="text-base font-semibold truncate">
               {node.name}
@@ -116,6 +131,8 @@ export const NodeGrid = ({
           data-size="small"
           data-icon=""
           aria-label={t("node.details", { name: node.name })}
+          onMouseEnter={preloadNodeDetailModal}
+          onFocus={preloadNodeDetailModal}
           onClick={onShowDetails}
         >
           <Info className="h-3.5 w-3.5" aria-hidden="true" />
@@ -386,4 +403,6 @@ export const NodeGrid = ({
       </CardContent>
     </Card>
   );
-};
+});
+
+NodeGrid.displayName = "NodeGrid";

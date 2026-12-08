@@ -1,17 +1,26 @@
-import { type ReactNode, useMemo, useEffect } from "react";
+import { lazy, Suspense, type ReactNode, useMemo, useEffect } from "react";
 import { useAppConfig } from "@/config/hooks";
 import { useTheme } from "@/hooks/useTheme";
-import { setBlurAllowed } from "@/glass/tier";
+import { setBlurAllowed, useGlassAppearance } from "@/glass/tier";
 import { Background } from "@/features/background/Background";
 import { useBackgroundControl } from "@/features/background/control";
-import { SeasonalParticles } from "@/features/particles/SeasonalParticles";
 import { FontLoader } from "@/features/fonts/FontLoader";
 import { resolveFontPlan } from "@/features/fonts/catalog";
+import { useIdleReady } from "@/hooks/useLazyLoad";
+import { loadSeasonalParticles } from "@/utils/preload";
+
+const SeasonalParticles = lazy(() =>
+  loadSeasonalParticles().then((mod) => ({ default: mod.SeasonalParticles }))
+);
 
 export function DynamicContent({ children }: { children: ReactNode }) {
   const config = useAppConfig();
   const { appearance } = useTheme();
   const { initialReady } = useBackgroundControl();
+  const { particles: localParticlesEnabled, motion } = useGlassAppearance();
+  const shouldMountParticles = useIdleReady(
+    initialReady && config.enableParticles && localParticlesEnabled && motion
+  );
 
   const dynamicStyles = useMemo(() => {
     if (!config) return "";
@@ -70,7 +79,11 @@ html, body { font-family: var(--purcarte-font-family); }`;
       <style>{dynamicStyles}</style>
       <FontLoader />
       <Background />
-      {initialReady && <SeasonalParticles />}
+      {shouldMountParticles && (
+        <Suspense fallback={null}>
+          <SeasonalParticles />
+        </Suspense>
+      )}
       {children}
     </>
   );

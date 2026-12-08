@@ -33,6 +33,10 @@ import {
   pickRandomGreeting,
 } from "../src/components/sections/StatsBar/greeting.ts";
 import {
+  computeInitialVisibleCount,
+  computeNextVisibleCount,
+} from "../src/hooks/useLazyLoad.ts";
+import {
   bestTier,
   isJanky,
   resolveTier,
@@ -437,4 +441,27 @@ test("Font catalog resolves China mirror chain, Google Fonts URLs, and safe cust
   assert.equal(sanitizeStylesheetUrl("javascript:alert(1)"), null);
   assert.equal(sanitizeStylesheetUrl("/assets/local-font.css"), "/assets/local-font.css");
   assert.ok(!formatFontFamilyList(['Bad};body{color:red']).includes("}"));
+});
+
+test("Lazy load helpers compute progressive batches and keep heavy chunks out of entry/home", () => {
+  assert.equal(computeInitialVisibleCount(5, 16), 5);
+  assert.equal(computeInitialVisibleCount(48, 16), 16);
+  assert.equal(computeInitialVisibleCount(0, 16), 0);
+
+  assert.equal(computeNextVisibleCount(16, 48, 12), 28);
+  assert.equal(computeNextVisibleCount(40, 48, 12), 48);
+  assert.equal(computeNextVisibleCount(48, 48, 12), 48);
+
+  // Guard against regressions that statically pull charts or admin settings into Home / entry
+  const readSrc = (rel: string) =>
+    fs.readFileSync(path.resolve(import.meta.dirname, "..", rel), "utf-8");
+
+  const mainSrc = readSrc("src/main.tsx");
+  const displaySrc = readSrc("src/components/sections/NodeDisplay.tsx");
+  const tableSrc = readSrc("src/components/sections/NodeTable.tsx");
+
+  assert.ok(!mainSrc.includes('from "./components/settings/SettingsPanel"'));
+  assert.ok(!mainSrc.includes('from "@/components/ui/sonner"'));
+  assert.ok(!displaySrc.includes('from "@/pages/instance/PingChart"'));
+  assert.ok(!tableSrc.includes('from "@/pages/instance/PingChart"'));
 });

@@ -1,4 +1,5 @@
 import { useEffect, useState, useRef, useCallback } from "react";
+import { createPortal } from "react-dom";
 import { ArrowLeft, ChevronRight, X } from "lucide-react";
 import { useAppConfig, useLocale } from "@/config/hooks";
 import type { ConfigOptions } from "@/config/default";
@@ -8,6 +9,7 @@ import { apiService } from "@/services/api";
 import SettingItem from "./SettingItem";
 import CustomTextsEditor from "./CustomTextsEditor";
 import { useIsMobile } from "@/hooks/useMobile";
+import { Toaster } from "@/components/ui/sonner";
 import { toast } from "sonner";
 import bundledThemeMeta from "../../../komari-theme.json";
 
@@ -205,7 +207,12 @@ const SettingsPanel = ({ isOpen, onClose }: SettingsPanelProps) => {
     ? "glass tg-drawer-bottom fixed bottom-0 left-0 w-full h-3/4 rounded-b-none! z-50 overflow-hidden flex flex-col"
     : "glass tg-drawer-right h-screen w-(--setting-width) rounded-none! overflow-hidden flex flex-col flex-shrink-0 z-40";
 
-  if (!isOpen) return null;
+  const toasterPortal =
+    typeof document !== "undefined"
+      ? createPortal(<Toaster />, document.body)
+      : null;
+
+  if (!isOpen) return toasterPortal;
 
   const sectionStart = settingsConfig.findIndex(
     (item) => item.name === currentPage
@@ -222,10 +229,12 @@ const SettingsPanel = ({ isOpen, onClose }: SettingsPanelProps) => {
       : [];
 
   return (
-    <div
-      className={panelClasses}
-      style={{ "--g-tone": "var(--glass-overlay-tone)" } as React.CSSProperties}
-    >
+    <>
+      {toasterPortal}
+      <div
+        className={panelClasses}
+        style={{ "--g-tone": "var(--glass-overlay-tone)" } as React.CSSProperties}
+      >
       <div className="flex-1 overflow-y-auto p-4">
       <div className="flex justify-between items-center mb-3.5">
         <div>
@@ -421,7 +430,8 @@ const SettingsPanel = ({ isOpen, onClose }: SettingsPanelProps) => {
         )}
       </div>
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 

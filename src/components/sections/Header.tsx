@@ -11,7 +11,7 @@ import {
   CircleUserIcon,
   Menu,
 } from "lucide-react";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, lazy, Suspense, useEffect, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { useAppConfig } from "@/config";
 import { useTheme } from "@/hooks/useTheme";
@@ -27,7 +27,6 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useLocale } from "@/config/hooks";
 
-import { StatsBar } from "../sections/StatsBar";
 import type { StatsBarProps } from "../sections/StatsBar";
 import EditButton from "../settings/EditButton";
 import { Card } from "../ui/card";
@@ -35,6 +34,11 @@ import { Glass } from "@/glass/Glass";
 import { StatusDot } from "@/viz/StatusDot";
 import { DisplaySettings } from "@/features/shell/DisplaySettings";
 import { cn } from "@/utils";
+import { loadStatsBar } from "@/utils/preload";
+
+const HeaderStatsBar = lazy(() =>
+  loadStatsBar().then((mod) => ({ default: mod.StatsBar }))
+);
 
 interface HeaderProps extends Partial<StatsBarProps> {
   isPrivate?: boolean;
@@ -370,7 +374,12 @@ export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
           className="flex items-center gap-2 text-lg sm:text-xl font-bold tracking-tight min-w-0 truncate"
         >
           {enableLogo && logoUrl && (
-            <img src={logoUrl} alt="logo" className="h-7 w-auto shrink-0" />
+            <img
+              src={logoUrl}
+              alt="logo"
+              decoding="async"
+              className="h-7 w-auto shrink-0"
+            />
           )}
           {enableTitle && <span className="truncate">{titleText}</span>}
         </Link>
@@ -378,7 +387,9 @@ export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
 
       {!isInstancePage && isShowStatsInHeader && !isMobile && !isPrivate && (
         <div className="flex-1 flex justify-center min-w-0">
-          <StatsBar {...(props as Required<StatsBarProps>)} />
+          <Suspense fallback={null}>
+            <HeaderStatsBar {...(props as Required<StatsBarProps>)} />
+          </Suspense>
         </div>
       )}
 

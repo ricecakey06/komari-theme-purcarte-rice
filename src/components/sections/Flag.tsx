@@ -101,6 +101,7 @@ const Flag = React.memo(({ flag, size }: FlagProps) => {
         alt={altText}
         style={{ width: "100%", height: "100%", objectFit: "contain" }}
         loading="lazy"
+        decoding="async"
       />
     </Box>
   );

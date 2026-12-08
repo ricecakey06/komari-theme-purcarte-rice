@@ -2,6 +2,7 @@ import { Check, Copy, Quote, RefreshCw } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useAppConfig, useLocale } from "@/config/hooks";
 import { Glass } from "@/glass/Glass";
+import { useIdleReady } from "@/hooks/useLazyLoad";
 import {
   buildHitokotoUrl,
   formatHitokotoCopyText,
@@ -171,13 +172,21 @@ export function Hitokoto({ inline = false }: { inline?: boolean }) {
     []
   );
 
+  const idleReady = useIdleReady(Boolean(url), 400);
+
   useEffect(() => {
     if (!url) return;
+    const cached = readCached(url);
+    if (cached) {
+      setSentence(cached);
+      return;
+    }
+    if (!idleReady) return;
     void load(url, false);
     return () => {
       controllerRef.current?.abort();
     };
-  }, [url, load]);
+  }, [url, idleReady, load]);
 
   useEffect(() => {
     if (!copied) return;

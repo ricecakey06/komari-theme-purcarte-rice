@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { formatBytes, formatUptime, getOSImage } from "@/utils";
 import type { NodeData } from "@/types/node";
@@ -19,14 +20,27 @@ import { useLocale } from "@/config/hooks";
 import { useAppConfig } from "@/config";
 import { NodeDisplayContainer } from "./NodeDisplay";
 import { StatusDot } from "@/viz/StatusDot";
+import {
+  preloadInstancePage,
+  preloadNodeDetailModal,
+} from "@/utils/preload";
 
 interface NodeCompactContainerProps {
   nodes: NodeData[];
+  resetKey?: string;
 }
 
-export const NodeCompactContainer = ({ nodes }: NodeCompactContainerProps) => {
+export const NodeCompactContainer = ({
+  nodes,
+  resetKey,
+}: NodeCompactContainerProps) => {
   return (
-    <NodeDisplayContainer nodes={nodes}>
+    <NodeDisplayContainer
+      nodes={nodes}
+      initialCount={20}
+      batchSize={16}
+      resetKey={resetKey}
+    >
       {(node, onShowDetails) => (
         <NodeCompact
           key={node.uuid}
@@ -43,7 +57,7 @@ interface NodeCompactProps {
   onShowDetails: () => void;
 }
 
-export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
+export const NodeCompact = memo(({ node, onShowDetails }: NodeCompactProps) => {
   const {
     stats,
     isOnline,
@@ -74,6 +88,8 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
         <Link
           to={`/instance/${node.uuid}`}
           className="hover:underline min-w-0"
+          onMouseEnter={preloadInstancePage}
+          onFocus={preloadInstancePage}
         >
           <div className="flex items-center gap-2 min-w-0">
             <StatusDot
@@ -87,6 +103,7 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
               alt={node.os}
               className="size-4 object-contain shrink-0"
               loading="lazy"
+              decoding="async"
             />
             <CardTitle className="text-sm font-semibold truncate">
               {node.name}
@@ -99,6 +116,8 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
           data-size="small"
           data-icon=""
           aria-label={t("node.details", { name: node.name })}
+          onMouseEnter={preloadNodeDetailModal}
+          onFocus={preloadNodeDetailModal}
           onClick={onShowDetails}
         >
           <Info className="size-3.5" aria-hidden="true" />
@@ -197,4 +216,6 @@ export const NodeCompact = ({ node, onShowDetails }: NodeCompactProps) => {
       </CardContent>
     </Card>
   );
-};
+});
+
+NodeCompact.displayName = "NodeCompact";

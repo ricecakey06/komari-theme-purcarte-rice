@@ -420,8 +420,22 @@ export default defineConfig(({ mode }) => {
           // go embed ignore files start with '_'
           chunkFileNames: "assets/chunk-[name]-[hash].js",
           entryFileNames: "assets/entry-[name]-[hash].js",
-          manualChunks: {
-            "react-vendor": ["react", "react-dom"],
+          manualChunks(id) {
+            const normalized = id.replace(/\\/g, "/");
+            if (normalized.includes("commonjsHelpers")) {
+              return "react-vendor";
+            }
+            if (!normalized.includes("/node_modules/")) return undefined;
+            if (/\/node_modules\/(react|react-dom|scheduler)\//.test(normalized)) {
+              return "react-vendor";
+            }
+            if (/\/node_modules\/(react-router|react-router-dom)\//.test(normalized)) {
+              return "router-vendor";
+            }
+            if (/\/node_modules\/lucide-react\//.test(normalized)) {
+              return "icons-vendor";
+            }
+            return undefined;
           },
         },
       },

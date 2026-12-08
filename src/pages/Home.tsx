@@ -1,11 +1,7 @@
-import { useMemo, useState } from "react";
+import { lazy, Suspense, useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { StatsBar } from "@/components/sections/StatsBar";
 import { NodeGridContainer } from "@/components/sections/NodeGrid";
-import { NodeCompactContainer } from "@/components/sections/NodeCompact";
-import { NodeTable } from "@/components/sections/NodeTable";
-import { HostCard } from "@/components/sections/HostCard";
-import { NodeDetailModal } from "@/components/sections/NodeDisplay";
 import Loading from "@/components/loading";
 import type { NodeData } from "@/types/node";
 import { useNodeData } from "@/contexts/NodeDataContext";
@@ -21,6 +17,23 @@ import {
 import { useIsMobile } from "@/hooks/useMobile";
 import { useLocale } from "@/config/hooks";
 import { cn } from "@/utils";
+import {
+  loadHostCard,
+  loadNodeCompact,
+  loadNodeDetailModal,
+  loadNodeTable,
+} from "@/utils/preload";
+
+const NodeCompactContainer = lazy(() =>
+  loadNodeCompact().then((mod) => ({ default: mod.NodeCompactContainer }))
+);
+const NodeTable = lazy(() =>
+  loadNodeTable().then((mod) => ({ default: mod.NodeTable }))
+);
+const HostCard = lazy(() =>
+  loadHostCard().then((mod) => ({ default: mod.HostCard }))
+);
+const NodeDetailModal = lazy(loadNodeDetailModal);
 
 interface HomePageProps {
   searchTerm: string;
@@ -69,6 +82,14 @@ const HomePage: React.FC<HomePageProps> = ({
 
   const hasSearchTerm = searchTerm.trim().length > 0;
 
+  useEffect(() => {
+    if (viewMode === "compact") {
+      void loadNodeCompact();
+    } else if (viewMode === "table") {
+      void loadNodeTable();
+    }
+  }, [viewMode]);
+
   const { primaryNode, restNodes } = useMemo(() => {
     const target = primaryNodeName.trim().toLowerCase();
     if (!target) {
@@ -92,6 +113,8 @@ const HomePage: React.FC<HomePageProps> = ({
     return <Loading text={t("homePage.loadingData")} />;
   }
 
+  const listResetKey = `${viewMode}:${selectedGroup}:${searchTerm.trim()}`;
+
   const renderContent = (nodesToRender: NodeData[]) => {
     if (viewMode === "grid") {
       return (
@@ -99,20 +122,31 @@ const HomePage: React.FC<HomePageProps> = ({
           nodes={nodesToRender}
           enableSwap={enableSwap}
           selectTrafficProgressStyle={selectTrafficProgressStyle}
+          resetKey={listResetKey}
         />
       );
     }
     if (viewMode === "compact") {
-      return <NodeCompactContainer nodes={nodesToRender} />;
+      return (
+        <Suspense fallback={<Loading text={t("homePage.loadingData")} />}>
+          <NodeCompactContainer
+            nodes={nodesToRender}
+            resetKey={listResetKey}
+          />
+        </Suspense>
+      );
     }
     if (viewMode === "table") {
       return (
-        <NodeTable
-          nodes={nodesToRender}
-          enableSwap={enableSwap}
-          enableListItemProgressBar={enableListItemProgressBar}
-          selectTrafficProgressStyle={selectTrafficProgressStyle}
-        />
+        <Suspense fallback={<Loading text={t("homePage.loadingData")} />}>
+          <NodeTable
+            nodes={nodesToRender}
+            enableSwap={enableSwap}
+            enableListItemProgressBar={enableListItemProgressBar}
+            selectTrafficProgressStyle={selectTrafficProgressStyle}
+            resetKey={listResetKey}
+          />
+        </Suspense>
       );
     }
     return null;
@@ -158,10 +192,12 @@ const HomePage: React.FC<HomePageProps> = ({
       )}
 
       {primaryNode && (
-        <HostCard
-          node={primaryNode}
-          onShowDetails={() => setPrimaryDetailNode(primaryNode)}
-        />
+        <Suspense fallback={null}>
+          <HostCard
+            node={primaryNode}
+            onShowDetails={() => setPrimaryDetailNode(primaryNode)}
+          />
+        </Suspense>
       )}
 
       <div
@@ -220,10 +256,12 @@ const HomePage: React.FC<HomePageProps> = ({
       </div>
 
       {primaryDetailNode && (
-        <NodeDetailModal
-          node={primaryDetailNode}
-          onClose={() => setPrimaryDetailNode(null)}
-        />
+        <Suspense fallback={null}>
+          <NodeDetailModal
+            node={primaryDetailNode}
+            onClose={() => setPrimaryDetailNode(null)}
+          />
+        </Suspense>
       )}
     </div>
   );
